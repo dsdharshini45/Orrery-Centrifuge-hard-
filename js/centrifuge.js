@@ -42,7 +42,9 @@ export class OrreryCentrifuge {
     this.debris = [];
     this.ripples = [];
     this.feedbacks = [];
-    this.mixedCores = this._createMixedCores(levelIndex >= 1 ? 16 : 12);
+    this.tideDirection = 1; // +1 = FLOOD (CW), -1 = EBB (CCW)
+    this.tideTimer = 18;
+    this.mixedCores = this._createMixedCores(levelIndex >= 2 ? 18 : levelIndex >= 1 ? 16 : 12);
     this.oresCollected = 0;
     this.oresRemaining = this.mixedCores.length;
     this.launchTimer = 2.0;
@@ -94,6 +96,16 @@ export class OrreryCentrifuge {
       this.omega -= brakeTorque * dt;
     } else {
       this.omega -= this.omega * drag * dt;
+    }
+
+    // Level 3+: Ebb & Flood Tide Currents influence centrifuge rotation
+    if (this.levelIndex >= 2) {
+      this.tideTimer -= dt;
+      if (this.tideTimer <= 0) {
+        this.tideDirection *= -1;
+        this.tideTimer = 18;
+      }
+      this.omega += this.tideDirection * 1.45 * dt;
     }
 
     this.omega = Math.max(0, Math.min(this.omega, 25));
@@ -203,7 +215,8 @@ export class OrreryCentrifuge {
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
       d.dist -= d.speed * dt;
-      d.theta += d.angularSpeed * dt;
+      const tideDrift = this.levelIndex >= 2 ? this.tideDirection * 0.55 : 0;
+      d.theta += (d.angularSpeed + tideDrift) * dt;
 
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
@@ -320,9 +333,13 @@ export class OrreryCentrifuge {
     const cy = height * 0.5 + (Math.random() - 0.5) * this.shake;
     const baseRadius = Math.min(width, height) * 0.34;
 
-    // Background radial glow (Level 2 uses a deeper emerald-indigo celestial chamber)
+    // Background radial glow (Level 3: abyssal tidal chamber, Level 2: emerald-indigo, Level 1: deep brass)
     const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseRadius * 1.9);
-    if (this.levelIndex >= 1) {
+    if (this.levelIndex >= 2) {
+      bgGrad.addColorStop(0, 'rgba(42, 24, 72, 0.44)');
+      bgGrad.addColorStop(0.6, 'rgba(14, 24, 42, 0.3)');
+      bgGrad.addColorStop(1, 'rgba(6, 7, 12, 0)');
+    } else if (this.levelIndex >= 1) {
       bgGrad.addColorStop(0, 'rgba(18, 66, 72, 0.42)');
       bgGrad.addColorStop(0.6, 'rgba(12, 20, 34, 0.28)');
       bgGrad.addColorStop(1, 'rgba(6, 7, 12, 0)');
@@ -531,6 +548,28 @@ export class OrreryCentrifuge {
       ctx.beginPath();
       ctx.arc(dx, dy, d.radius, 0, TWO_PI);
       ctx.fill();
+    }
+
+    // Level 3+: Animated Ebb / Flood Tide Currents & Indicator
+    if (this.levelIndex >= 2) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(this.pulsePhase * 0.35 * this.tideDirection);
+      ctx.strokeStyle = this.tideDirection > 0 ? 'rgba(77, 226, 209, 0.25)' : 'rgba(255, 138, 92, 0.25)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([18, 22]);
+      ctx.beginPath();
+      ctx.arc(0, 0, baseRadius * 1.06, 0, TWO_PI);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = this.tideDirection > 0 ? '#4de2d1' : '#ff8a5c';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      const tideLabel = this.tideDirection > 0 ? 'FLOOD TIDE ↻ (CW)' : 'EBB TIDE ↺ (CCW)';
+      ctx.fillText(tideLabel, cx, height - 26);
+      ctx.restore();
     }
 
     this.particles.render(ctx);
