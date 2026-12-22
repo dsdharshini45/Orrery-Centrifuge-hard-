@@ -1,0 +1,280 @@
+import { ParticleSystem } from './particles.js';
+
+const TWO_PI = Math.PI * 2;
+
+export class OrreryCentrifuge {
+  constructor() {
+    this.particles = new ParticleSystem(200);
+    this.reset();
+  }
+
+  reset() {
+    this.omega = 6.5; // rad/s (~62 RPM initial spin)
+    this.angle = 0;
+    this.ringAngles = [0, 1.2, 2.5];
+    this.phaseOffset = 0;
+    this.rpm = (this.omega * 60) / TWO_PI;
+
+    this.harmonicMinRpm = 85;
+    this.harmonicMaxRpm = 155;
+    this.overloadRpm = 175;
+    this.stallRpm = 42;
+
+    this.debris = [];
+    this.spawnTimer = 1.6;
+    this.pulsePhase = 0;
+    this.shake = 0;
+    this.particles.clear();
+  }
+
+  update(dt, input, state, width, height) {
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const baseRadius = Math.min(width, height) * 0.34;
+
+    // Spin-driven physics
+    const spinTorque = 11.5;
+    const brakeTorque = 16.0;
+    const drag = 0.42;
+
+    if (input.isSpinningUp()) {
+      this.omega += spinTorque * dt;
+    } else if (input.isBraking()) {
+      this.omega -= brakeTorque * dt;
+    } else {
+      this.omega -= this.omega * drag * dt;
+    }
+
+    this.omega = Math.max(0, Math.min(this.omega, 25));
+    this.rpm = (this.omega * 60) / TWO_PI;
+    state.recordRpm(this.rpm);
+
+    // Phase shift control for outer shield alignment
+    const phaseDir = input.getPhaseShift();
+    this.phaseOffset += phaseDir * 2.8 * dt;
+
+    // Advance rotations
+    this.angle = (this.angle + this.omega * dt) % TWO_PI;
+    this.ringAngles[0] = (this.ringAngles[0] + this.omega * 0.65 * dt) % TWO_PI;
+    this.ringAngles[1] = (this.ringAngles[1] - this.omega * 0.45 * dt) % TWO_PI;
+    this.ringAngles[2] = (this.ringAngles[2] + this.omega * 0.25 * dt) % TWO_PI;
+    this.pulsePhase += dt * (2 + this.omega * 0.3);
+
+    // Harmonic band, stability & stress logic
+    const inHarmonic =
+      this.rpm >= this.harmonicMinRpm && this.rpm <= this.harmonicMaxRpm;
+
+    if (inHarmonic) {
+      state.multiplier = Math.min(5.0, state.multiplier + 0.22 * dt);
+      state.addScore(18 * dt);
+      state.stability = Math.min(100, state.stability + 4.5 * dt);
+      state.stress = Math.max(0, state.stress - 10 * dt);
+    } else {
+      state.multiplier = Math.max(1.0, state.multiplier - 0.35 * dt);
+      if (this.rpm > this.overloadRpm) {
+        const excess = (this.rpm - this.overloadRpm) / 35;
+        state.stress = Math.min(100, state.stress + (18 + excess * 22) * dt);
+        this.shake = Math.min(8, 2 + excess * 4);
+      } else {
+        state.stress = Math.max(0, state.stress - 6 * dt);
+        this.shake = Math.max(0, this.shake - 18 * dt);
+      }
+
+      if (this.rpm < this.stallRpm) {
+        state.stability = Math.max(0, state.stability - 14 * dt);
+      }
+    }
+
+    // Emit spin sparks when spinning fast
+    if (this.rpm > 95 && Math.random() < dt * 18) {
+      const sparkAngle = Math.random() * TWO_PI;
+      const r = baseRadius * (0.42 + Math.random() * 0.35);
+      const sx = cx + Math.cos(sparkAngle) * r;
+      const sy = cy + Math.sin(sparkAngle) * r;
+      const tangent = sparkAngle + Math.PI * 0.5;
+      const spd = this.omega * 14;
+      this.particles.emit(
+        sx,
+        sy,
+        Math.cos(tangent) * spd,
+        Math.sin(tangent) * spd,
+        inHarmonic ? '#4de2d1' : '#f3cf7a',
+        2.0,
+        0.35
+      );
+    }
+
+    // Spawn & update orbital debris
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      const difficulty = Math.min(1.0, state.elapsed / 90);
+      this.spawnTimer = 1.65 - difficulty * 0.85;
+      this._spawnDebris(cx, cy, Math.max(width, height) * 0.62);
+    }
+
+    const shieldRadius = baseRadius * 0.88;
+    const coreRadius = baseRadius * 0.24;
+    const shieldAngle = this.angle + this.phaseOffset;
+
+    for (let i = this.debris.length - 1; i >= 0; i--) {
+      const d = this.debris[i];
+      d.dist -= d.speed * dt;
+      d.theta += d.angularSpeed * dt;
+
+      const dx = cx + Math.cos(d.theta) * d.dist;
+      const dy = cy + Math.sin(d.theta) * d.dist;
+
+      // Check shield arc deflection (two opposite 70-degree arcs)
+      if (Math.abs(d.dist - shieldRadius) < 14) {
+        if (this._isAngleCovered(d.theta, shieldAngle, 0.62)) {
+          state.addScore(45);
+          state.stability = Math.min(100, state.stability + 3);
+          this.particles.burst(dx, dy, 10, 140, '#4de2d1', 2.6, 0.4);
+          this.debris.splice(i, 1);
+          continue;
+        }
+      }
+
+      // Check core impact
+      if (d.dist <= coreRadius + d.radius) {
+        state.stability = Math.max(0, state.stability - 18);
+        state.stress = Math.min(100, state.stress + 14);
+        state.multiplier = Math.max(1.0, state.multiplier - 0.8);
+        this.shake = 10;
+        this.particles.burst(dx, dy, 14, 180, '#ff5c6c', 3.0, 0.5);
+        this.debris.splice(i, 1);
+      }
+    }
+
+    this.particles.update(dt);
+
+    return state.stability <= 0 || state.stress >= 100;
+  }
+
+  _spawnDebris(cx, cy, spawnDist) {
+    const theta = Math.random() * TWO_PI;
+    this.debris.push({
+      theta,
+      dist: spawnDist,
+      speed: 78 + Math.random() * 48,
+      angularSpeed: (Math.random() - 0.5) * 0.7,
+      radius: 6 + Math.random() * 4,
+    });
+  }
+
+  _isAngleCovered(target, shieldCenter, halfWidth) {
+    for (let k = 0; k < 2; k++) {
+      const center = shieldCenter + k * Math.PI;
+      let diff = ((target - center + Math.PI) % TWO_PI) - Math.PI;
+      if (diff < -Math.PI) diff += TWO_PI;
+      if (Math.abs(diff) <= halfWidth) return true;
+    }
+    return false;
+  }
+
+  render(ctx, width, height, state) {
+    const cx = width * 0.5 + (Math.random() - 0.5) * this.shake;
+    const cy = height * 0.5 + (Math.random() - 0.5) * this.shake;
+    const baseRadius = Math.min(width, height) * 0.34;
+
+    // Background radial glow
+    const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseRadius * 1.9);
+    bgGrad.addColorStop(0, 'rgba(32, 54, 82, 0.35)');
+    bgGrad.addColorStop(0.6, 'rgba(11, 16, 28, 0.2)');
+    bgGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Harmonic ring indicator
+    const inHarmonic =
+      this.rpm >= this.harmonicMinRpm && this.rpm <= this.harmonicMaxRpm;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Concentric brass orrery rings
+    const ringRadii = [baseRadius * 0.45, baseRadius * 0.68, baseRadius * 0.88];
+    ringRadii.forEach((r, idx) => {
+      ctx.save();
+      ctx.rotate(this.ringAngles[idx]);
+      ctx.strokeStyle =
+        idx === 2 && inHarmonic
+          ? 'rgba(77, 226, 209, 0.55)'
+          : 'rgba(212, 168, 83, 0.32)';
+      ctx.lineWidth = idx === 2 ? 2.5 : 1.5;
+      ctx.setLineDash(idx === 1 ? [10, 8] : []);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TWO_PI);
+      ctx.stroke();
+
+      // Orbital node markers
+      const nodes = idx + 2;
+      for (let n = 0; n < nodes; n++) {
+        const a = (TWO_PI * n) / nodes;
+        ctx.fillStyle = idx === 2 ? '#4de2d1' : '#f3cf7a';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 4, 0, TWO_PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Rotating shield arcs (driven by spin + player phase)
+    const shieldRadius = baseRadius * 0.88;
+    const shieldAngle = this.angle + this.phaseOffset;
+    ctx.strokeStyle = inHarmonic ? '#4de2d1' : '#f3cf7a';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 2; k++) {
+      const start = shieldAngle + k * Math.PI - 0.62;
+      const end = shieldAngle + k * Math.PI + 0.62;
+      ctx.beginPath();
+      ctx.arc(0, 0, shieldRadius, start, end);
+      ctx.stroke();
+    }
+
+    // Central centrifuge core
+    const coreRadius = baseRadius * 0.24;
+    const pulse = 1 + Math.sin(this.pulsePhase) * 0.04;
+    const coreGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, coreRadius * pulse);
+    if (state.stress > 70) {
+      coreGrad.addColorStop(0, '#ff9aa4');
+      coreGrad.addColorStop(1, '#ff5c6c');
+    } else if (inHarmonic) {
+      coreGrad.addColorStop(0, '#b8fff6');
+      coreGrad.addColorStop(1, '#2cb8a8');
+    } else {
+      coreGrad.addColorStop(0, '#ffe4a3');
+      coreGrad.addColorStop(1, '#b8862d');
+    }
+
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, coreRadius * pulse, 0, TWO_PI);
+    ctx.fill();
+
+    // Rotating spokes inside core
+    ctx.rotate(this.angle);
+    ctx.strokeStyle = 'rgba(10, 14, 23, 0.75)';
+    ctx.lineWidth = 3;
+    for (let s = 0; s < 3; s++) {
+      const a = (TWO_PI * s) / 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * coreRadius * 0.9, Math.sin(a) * coreRadius * 0.9);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Incoming debris
+    for (const d of this.debris) {
+      const dx = cx + Math.cos(d.theta) * d.dist;
+      const dy = cy + Math.sin(d.theta) * d.dist;
+      ctx.fillStyle = '#ff8a5c';
+      ctx.beginPath();
+      ctx.arc(dx, dy, d.radius, 0, TWO_PI);
+      ctx.fill();
+    }
+
+    this.particles.render(ctx);
+  }
+}

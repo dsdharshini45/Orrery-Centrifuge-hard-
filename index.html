@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G1519 Orrery Centrifuge</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">RPM</span>
+          <span id="hud-rpm" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">HARMONIC</span>
+          <span id="hud-multiplier" class="hud-value">1.0x</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-bars">
+        <div class="bar-wrap">
+          <span class="hud-label">STABILITY</span>
+          <div class="bar-track">
+            <div id="bar-stability" class="bar-fill stability" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="bar-wrap">
+          <span class="hud-label">STRESS</span>
+          <div class="bar-track">
+            <div id="bar-stress" class="bar-fill stress" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-pause" class="hud-btn" title="Pause (P / Esc)">II</button>
+    </header>
+
+    <!-- Menu Overlay -->
+    <section id="overlay-menu" class="overlay">
+      <div class="panel">
+        <p class="eyebrow">G1519 INSTRUMENTATION</p>
+        <h1>ORRERY CENTRIFUGE</h1>
+        <p class="subtitle">
+          Spin-driven orbital mechanics. Maintain harmonic RPM, align the brass rings,
+          and deflect incoming debris without overloading the core.
+        </p>
+        <div class="controls-guide">
+          <div><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>Hold Click</kbd> — Spin Up</div>
+          <div><kbd>S</kbd> / <kbd>↓</kbd> — Magnetic Brake</div>
+          <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> — Shift Ring Phase</div>
+          <div><kbd>P</kbd> / <kbd>ESC</kbd> — Pause</div>
+        </div>
+        <button id="btn-start" class="primary-btn">ENGAGE CENTRIFUGE</button>
+        <p class="high-score">BEST SCORE: <span id="menu-highscore">0</span></p>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="panel">
+        <p class="eyebrow">SYSTEMS HELD</p>
+        <h2>PAUSED</h2>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="panel">
+        <p class="eyebrow">CORE CONTAINMENT LOST</p>
+        <h2>CENTRIFUGE HALTED</h2>
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="hud-label">FINAL SCORE</span>
+            <span id="final-score" class="hud-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">BEST SCORE</span>
+            <span id="final-highscore" class="hud-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">PEAK RPM</span>
+            <span id="final-rpm" class="hud-value">0</span>
+          </div>
+        </div>
+        <button id="btn-restart" class="primary-btn">RECALIBRATE &amp; RETRY</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
