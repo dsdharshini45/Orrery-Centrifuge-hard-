@@ -214,11 +214,12 @@ export class OrreryCentrifuge {
         let targetType = null;
         if (this.levelIndex >= 1) {
           const pool = d.lane === 0 ? LEVEL2_INNER_ORES : LEVEL2_OUTER_ORES;
+          const sectors = d.lane === 0 ? 3 : 4;
           const refAngle = d.lane === 0 ? innerShieldAngle : shieldAngle;
           let rel = (d.theta - refAngle) % TWO_PI;
           if (rel < 0) rel += TWO_PI;
-          const idx = Math.floor((rel / TWO_PI) * 2) % 2;
-          targetType = pool[idx];
+          const idx = Math.floor((rel / TWO_PI) * sectors) % sectors;
+          targetType = pool[idx % pool.length];
         } else {
           const collectorIndex = this._getCollectorAtAngle(d.theta, shieldAngle);
           targetType = ORE_TYPES[collectorIndex];
