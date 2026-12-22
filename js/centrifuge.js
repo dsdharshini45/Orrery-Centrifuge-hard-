@@ -126,14 +126,15 @@ export class OrreryCentrifuge {
     // Launch mixed cores outward from the epicycle arm when spinning
     this.launchTimer -= dt;
     if (this.launchTimer <= 0 && this.mixedCores.length > 0 && this.rpm >= this.stallRpm) {
-      this.launchTimer = Math.max(1.2, 3.0 - this.rpm * 0.01);
+      const progress = this.oresCollected / Math.max(1, this.oresCollected + this.oresRemaining);
+      this.launchTimer = Math.max(0.95, 2.8 - this.rpm * 0.01 - progress * 0.55);
       const core = this.mixedCores.pop();
       const launchAngle = this.angle + this.epicycleAngle * 0.35;
       this.debris.push({
         theta: launchAngle,
         dist: baseRadius * 0.28,
-        speed: -(75 + this.omega * 6), // negative = outward toward collector rings
-        angularSpeed: core.lane === 0 ? -0.35 : 0.25,
+        speed: -(75 + this.omega * 6 + progress * 22), // negative = outward toward collector rings
+        angularSpeed: core.lane === 0 ? -0.45 : 0.32,
         radius: 7,
         oreType: core.type,
         lane: core.lane,
@@ -372,14 +373,29 @@ export class OrreryCentrifuge {
     const innerShieldAngle = -this.angle * 0.75 + this.innerPhaseOffset;
 
     if (this.levelIndex >= 1) {
+      // Split-lane brass baffle obstacles between inner and outer lanes
+      const baffleRadius = baseRadius * 0.72;
+      ctx.save();
+      ctx.rotate(this.ringAngles[1]);
+      ctx.strokeStyle = 'rgba(212, 168, 83, 0.55)';
+      ctx.lineWidth = 5;
+      for (let b = 0; b < 3; b++) {
+        const bStart = (TWO_PI * b) / 3 + 0.15;
+        ctx.beginPath();
+        ctx.arc(0, 0, baffleRadius, bStart, bStart + 0.45);
+        ctx.stroke();
+      }
+      ctx.restore();
+
       // Level 2: Inner Lane (AETHER / COPPER) & Outer Lane (GOLD / COBALT)
-      const drawDualLane = (radius, angleOffset, pool, labelOffset) => {
-        const span = Math.PI;
+      const drawDualLane = (radius, angleOffset, pool, sectors, labelOffset) => {
+        const span = TWO_PI / sectors;
         ctx.lineWidth = 7;
         ctx.lineCap = 'round';
-        pool.forEach((ore, idx) => {
-          const start = angleOffset + idx * span + 0.14;
-          const end = angleOffset + (idx + 1) * span - 0.14;
+        for (let idx = 0; idx < sectors; idx++) {
+          const ore = pool[idx % pool.length];
+          const start = angleOffset + idx * span + 0.12;
+          const end = angleOffset + (idx + 1) * span - 0.12;
           ctx.strokeStyle = ore.color;
           ctx.beginPath();
           ctx.arc(0, 0, radius, start, end);
@@ -394,11 +410,11 @@ export class OrreryCentrifuge {
           ctx.textBaseline = 'middle';
           ctx.fillText(ore.label, 0, 0);
           ctx.restore();
-        });
+        }
       };
 
-      drawDualLane(innerLaneRadius, innerShieldAngle, LEVEL2_INNER_ORES, -14);
-      drawDualLane(shieldRadius, shieldAngle, LEVEL2_OUTER_ORES, 16);
+      drawDualLane(innerLaneRadius, innerShieldAngle, LEVEL2_INNER_ORES, 3, -14);
+      drawDualLane(shieldRadius, shieldAngle, LEVEL2_OUTER_ORES, 4, 16);
 
       // Clear alignment reticle ticks for both lanes
       const drawReticle = (r, ang, color) => {
