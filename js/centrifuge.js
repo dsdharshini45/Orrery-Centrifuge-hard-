@@ -90,10 +90,10 @@ export class OrreryCentrifuge {
     const cy = height * 0.5;
     const baseRadius = Math.min(width, height) * 0.34;
 
-    // Spin-driven physics
-    const spinTorque = 11.5;
-    const brakeTorque = 16.0;
-    const drag = 0.42;
+    // Spin-driven physics (tuned for smooth, forgiving control)
+    const spinTorque = 7.5;
+    const brakeTorque = 10.5;
+    const drag = 0.25;
 
     if (input.isSpinningUp()) {
       this.omega += spinTorque * dt;
@@ -160,8 +160,8 @@ export class OrreryCentrifuge {
       this.debris.push({
         theta: launchAngle,
         dist: baseRadius * 0.28,
-        speed: -(75 + this.omega * 6 + progress * 22), // negative = outward toward collector rings
-        angularSpeed: core.lane === 0 ? -0.45 : 0.32,
+        speed: -(48 + this.omega * 3.5 + progress * 14), // gentle outward speed for beginners
+        angularSpeed: core.lane === 0 ? -0.32 : 0.22,
         radius: 7,
         oreType: core.type,
         lane: core.lane,
@@ -182,15 +182,15 @@ export class OrreryCentrifuge {
       state.multiplier = Math.max(1.0, state.multiplier - 0.35 * dt);
       if (this.rpm > this.overloadRpm) {
         const excess = (this.rpm - this.overloadRpm) / 35;
-        state.stress = Math.min(100, state.stress + (18 + excess * 22) * dt);
-        this.shake = Math.min(8, 2 + excess * 4);
+        state.stress = Math.min(100, state.stress + (8 + excess * 10) * dt);
+        this.shake = Math.min(6, 1.5 + excess * 3);
       } else {
-        state.stress = Math.max(0, state.stress - 6 * dt);
+        state.stress = Math.max(0, state.stress - 8 * dt);
         this.shake = Math.max(0, this.shake - 18 * dt);
       }
 
       if (this.rpm < this.stallRpm) {
-        state.stability = Math.max(0, state.stability - 14 * dt);
+        state.stability = Math.max(0, state.stability - 5 * dt);
       }
     }
 
@@ -287,13 +287,13 @@ export class OrreryCentrifuge {
           this.feedbacks.push({ x: dx, y: dy - 10, text: `${d.oreType.label} +100`, color: d.oreType.color, life: 0.85, maxLife: 0.85 });
           this.lastEvent = 'CORRECT';
         } else {
-          state.score = Math.max(0, state.score - 25);
-          state.stability = Math.max(0, state.stability - 8);
-          state.stress = Math.min(100, state.stress + 6);
+          state.score = Math.max(0, state.score - 15);
+          state.stability = Math.max(0, state.stability - 3);
+          state.stress = Math.min(100, state.stress + 2);
           this.mixedCores.unshift({ type: d.oreType, angle: d.theta, radiusFactor: 0.16 });
           this.particles.burst(dx, dy, 10, 130, '#ff5c6c', 2.6, 0.4);
           this.ripples.push({ x: dx, y: dy, r: 6, maxR: 34, color: '#ff5c6c', life: 0.35, maxLife: 0.35 });
-          this.feedbacks.push({ x: dx, y: dy - 10, text: 'INCORRECT -25', color: '#ff5c6c', life: 0.85, maxLife: 0.85 });
+          this.feedbacks.push({ x: dx, y: dy - 10, text: 'INCORRECT -15', color: '#ff5c6c', life: 0.85, maxLife: 0.85 });
           this.lastEvent = 'INCORRECT';
         }
         this.debris.splice(i, 1);
@@ -313,10 +313,10 @@ export class OrreryCentrifuge {
 
       // Check core impact
       if (d.dist <= coreRadius + d.radius) {
-        state.stability = Math.max(0, state.stability - 18);
-        state.stress = Math.min(100, state.stress + 14);
-        state.multiplier = Math.max(1.0, state.multiplier - 0.8);
-        this.shake = 10;
+        state.stability = Math.max(0, state.stability - 8);
+        state.stress = Math.min(100, state.stress + 6);
+        state.multiplier = Math.max(1.0, state.multiplier - 0.4);
+        this.shake = 6;
         this.particles.burst(dx, dy, 14, 180, '#ff5c6c', 3.0, 0.5);
         this.debris.splice(i, 1);
       }
