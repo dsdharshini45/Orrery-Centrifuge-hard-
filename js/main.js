@@ -124,7 +124,7 @@ function applyLevelSettings() {
 function startGame() {
   sound.playClick();
   state.resetRun();
-  centrifuge.reset();
+  centrifuge.reset(selectedLevel);
   applyLevelSettings();
   state.setState(GameStates.PLAYING);
   syncUI();

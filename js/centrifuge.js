@@ -8,13 +8,24 @@ const ORE_TYPES = [
   { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
 ];
 
+const LEVEL2_INNER_ORES = [
+  { id: 'AETHER', label: 'AETHER', color: '#4de2d1' },
+  { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
+];
+
+const LEVEL2_OUTER_ORES = [
+  { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
+  { id: 'COBALT', label: 'COBALT', color: '#7aa7ff' },
+];
+
 export class OrreryCentrifuge {
   constructor() {
     this.particles = new ParticleSystem(200);
     this.reset();
   }
 
-  reset() {
+  reset(levelIndex = 0) {
+    this.levelIndex = levelIndex;
     this.omega = 6.5; // rad/s (~62 RPM initial spin)
     this.angle = 0;
     this.epicycleAngle = 0;
@@ -30,10 +41,10 @@ export class OrreryCentrifuge {
     this.debris = [];
     this.ripples = [];
     this.feedbacks = [];
-    this.mixedCores = this._createMixedCores(12);
+    this.mixedCores = this._createMixedCores(levelIndex >= 1 ? 16 : 12);
     this.oresCollected = 0;
     this.oresRemaining = this.mixedCores.length;
-    this.launchTimer = 2.2;
+    this.launchTimer = 2.0;
     this.spawnTimer = 1.6;
     this.pulsePhase = 0;
     this.shake = 0;
@@ -43,12 +54,25 @@ export class OrreryCentrifuge {
   _createMixedCores(count) {
     const cores = [];
     for (let i = 0; i < count; i++) {
-      const ore = ORE_TYPES[i % ORE_TYPES.length];
-      cores.push({
-        type: ore,
-        angle: (TWO_PI * i) / count,
-        radiusFactor: 0.12 + (i % 3) * 0.04,
-      });
+      if (this.levelIndex >= 1) {
+        const lane = i % 2; // 0 = inner lane, 1 = outer lane
+        const pool = lane === 0 ? LEVEL2_INNER_ORES : LEVEL2_OUTER_ORES;
+        const ore = pool[Math.floor(i / 2) % pool.length];
+        cores.push({
+          type: ore,
+          lane,
+          angle: (TWO_PI * i) / count,
+          radiusFactor: lane === 0 ? 0.13 : 0.19,
+        });
+      } else {
+        const ore = ORE_TYPES[i % ORE_TYPES.length];
+        cores.push({
+          type: ore,
+          lane: 1,
+          angle: (TWO_PI * i) / count,
+          radiusFactor: 0.12 + (i % 3) * 0.04,
+        });
+      }
     }
     return cores;
   }
@@ -104,9 +128,10 @@ export class OrreryCentrifuge {
         theta: launchAngle,
         dist: baseRadius * 0.28,
         speed: -(75 + this.omega * 6), // negative = outward toward collector rings
-        angularSpeed: 0.25,
+        angularSpeed: core.lane === 0 ? -0.35 : 0.25,
         radius: 7,
         oreType: core.type,
+        lane: core.lane,
         isOre: true,
       });
     }
@@ -163,9 +188,11 @@ export class OrreryCentrifuge {
       this._spawnDebris(cx, cy, Math.max(width, height) * 0.62);
     }
 
+    const innerLaneRadius = baseRadius * 0.56;
     const shieldRadius = baseRadius * 0.88;
     const coreRadius = baseRadius * 0.24;
     const shieldAngle = this.angle + this.phaseOffset;
+    const innerShieldAngle = -this.angle * 0.75 + this.phaseOffset;
 
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
@@ -175,10 +202,21 @@ export class OrreryCentrifuge {
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
 
-      // Outgoing mixed ore reaching outer collector rings (accurate radial collision)
-      if (d.isOre && d.dist >= shieldRadius - 6) {
-        const collectorIndex = this._getCollectorAtAngle(d.theta, shieldAngle);
-        const targetType = ORE_TYPES[collectorIndex];
+      // Outgoing mixed ore reaching its lane's collector ring
+      const targetRadius = this.levelIndex >= 1 && d.lane === 0 ? innerLaneRadius : shieldRadius;
+      if (d.isOre && d.dist >= targetRadius - 6) {
+        let targetType = null;
+        if (this.levelIndex >= 1) {
+          const pool = d.lane === 0 ? LEVEL2_INNER_ORES : LEVEL2_OUTER_ORES;
+          const refAngle = d.lane === 0 ? innerShieldAngle : shieldAngle;
+          let rel = (d.theta - refAngle) % TWO_PI;
+          if (rel < 0) rel += TWO_PI;
+          const idx = Math.floor((rel / TWO_PI) * 2) % 2;
+          targetType = pool[idx];
+        } else {
+          const collectorIndex = this._getCollectorAtAngle(d.theta, shieldAngle);
+          targetType = ORE_TYPES[collectorIndex];
+        }
         if (targetType && targetType.id === d.oreType.id) {
           state.addScore(100);
           state.stability = Math.min(100, state.stability + 5);
@@ -275,11 +313,17 @@ export class OrreryCentrifuge {
     const cy = height * 0.5 + (Math.random() - 0.5) * this.shake;
     const baseRadius = Math.min(width, height) * 0.34;
 
-    // Background radial glow
+    // Background radial glow (Level 2 uses a deeper emerald-indigo celestial chamber)
     const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseRadius * 1.9);
-    bgGrad.addColorStop(0, 'rgba(32, 54, 82, 0.35)');
-    bgGrad.addColorStop(0.6, 'rgba(11, 16, 28, 0.2)');
-    bgGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
+    if (this.levelIndex >= 1) {
+      bgGrad.addColorStop(0, 'rgba(18, 66, 72, 0.42)');
+      bgGrad.addColorStop(0.6, 'rgba(12, 20, 34, 0.28)');
+      bgGrad.addColorStop(1, 'rgba(6, 7, 12, 0)');
+    } else {
+      bgGrad.addColorStop(0, 'rgba(32, 54, 82, 0.35)');
+      bgGrad.addColorStop(0.6, 'rgba(11, 16, 28, 0.2)');
+      bgGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
@@ -316,30 +360,63 @@ export class OrreryCentrifuge {
       ctx.restore();
     });
 
-    // Clearly marked outer collector rings (GOLD, AETHER, COPPER)
+    // Clearly marked collector rings
+    const innerLaneRadius = baseRadius * 0.56;
     const shieldRadius = baseRadius * 0.88;
     const shieldAngle = this.angle + this.phaseOffset;
-    const sectorSpan = TWO_PI / 3;
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    ORE_TYPES.forEach((ore, idx) => {
-      const start = shieldAngle + idx * sectorSpan + 0.12;
-      const end = shieldAngle + (idx + 1) * sectorSpan - 0.12;
-      ctx.strokeStyle = ore.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, shieldRadius, start, end);
-      ctx.stroke();
+    const innerShieldAngle = -this.angle * 0.75 + this.phaseOffset;
 
-      const mid = (start + end) * 0.5;
-      ctx.save();
-      ctx.translate(Math.cos(mid) * (shieldRadius + 16), Math.sin(mid) * (shieldRadius + 16));
-      ctx.fillStyle = ore.color;
-      ctx.font = 'bold 10px "Segoe UI", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ore.label, 0, 0);
-      ctx.restore();
-    });
+    if (this.levelIndex >= 1) {
+      // Level 2: Inner Lane (AETHER / COPPER) & Outer Lane (GOLD / COBALT)
+      const drawDualLane = (radius, angleOffset, pool, labelOffset) => {
+        const span = Math.PI;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        pool.forEach((ore, idx) => {
+          const start = angleOffset + idx * span + 0.14;
+          const end = angleOffset + (idx + 1) * span - 0.14;
+          ctx.strokeStyle = ore.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, start, end);
+          ctx.stroke();
+
+          const mid = (start + end) * 0.5;
+          ctx.save();
+          ctx.translate(Math.cos(mid) * (radius + labelOffset), Math.sin(mid) * (radius + labelOffset));
+          ctx.fillStyle = ore.color;
+          ctx.font = 'bold 10px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ore.label, 0, 0);
+          ctx.restore();
+        });
+      };
+
+      drawDualLane(innerLaneRadius, innerShieldAngle, LEVEL2_INNER_ORES, -14);
+      drawDualLane(shieldRadius, shieldAngle, LEVEL2_OUTER_ORES, 16);
+    } else {
+      const sectorSpan = TWO_PI / 3;
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ORE_TYPES.forEach((ore, idx) => {
+        const start = shieldAngle + idx * sectorSpan + 0.12;
+        const end = shieldAngle + (idx + 1) * sectorSpan - 0.12;
+        ctx.strokeStyle = ore.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, shieldRadius, start, end);
+        ctx.stroke();
+
+        const mid = (start + end) * 0.5;
+        ctx.save();
+        ctx.translate(Math.cos(mid) * (shieldRadius + 16), Math.sin(mid) * (shieldRadius + 16));
+        ctx.fillStyle = ore.color;
+        ctx.font = 'bold 10px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ore.label, 0, 0);
+        ctx.restore();
+      });
+    }
 
     // Central epicycle arm
     ctx.save();
