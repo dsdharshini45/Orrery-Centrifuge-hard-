@@ -133,6 +133,7 @@ function applyLevelSettings() {
 
 function startGame() {
   sound.playClick();
+  sound.startMusic();
   state.resetRun();
   centrifuge.reset(selectedLevel);
   applyLevelSettings();
@@ -257,6 +258,7 @@ function loop(now) {
     state.elapsed += dt;
     state.remainingTime = Math.max(0, state.remainingTime - dt);
     const containmentLost = centrifuge.update(dt, input, state, width, height);
+    sound.updateRotationHum(centrifuge.rpm);
     if (centrifuge.lastEvent === 'CORRECT') {
       sound.playDeflect();
       centrifuge.lastEvent = null;
@@ -291,10 +293,12 @@ function loop(now) {
         state.endReason = 'CONTAINMENT_LOST';
         sound.playImpact();
       }
+      sound.stopRotationHum();
       state.setState(GameStates.GAME_OVER);
       syncUI();
     }
   } else if (state.current === GameStates.MENU) {
+    sound.stopRotationHum();
     // Animated golden brass celestial machinery on the front page
     centrifuge.angle = (centrifuge.angle + 0.65 * dt) % (Math.PI * 2);
     centrifuge.ringAngles[0] += 0.45 * dt;

@@ -2,6 +2,9 @@ export class SoundManager {
   constructor() {
     this.enabled = true;
     this.ctx = null;
+    this.musicNodes = null;
+    this.humOsc = null;
+    this.humGain = null;
   }
 
   _ensureContext() {
@@ -22,8 +25,66 @@ export class SoundManager {
     this.enabled = !this.enabled;
     if (this.enabled) {
       this.playClick();
+      this.startMusic();
+    } else {
+      this.stopMusic();
+      this.stopRotationHum();
     }
     return this.enabled;
+  }
+
+  startMusic() {
+    const ctx = this._ensureContext();
+    if (!ctx || this.musicNodes) return;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 340;
+    const master = ctx.createGain();
+    master.gain.value = 0.035;
+    filter.connect(master);
+    master.connect(ctx.destination);
+
+    const oscs = [110, 164.81, 220].map((freq) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      o.connect(filter);
+      o.start();
+      return o;
+    });
+    this.musicNodes = { oscs, master };
+  }
+
+  stopMusic() {
+    if (!this.musicNodes) return;
+    this.musicNodes.oscs.forEach((o) => {
+      try { o.stop(); } catch {}
+    });
+    this.musicNodes = null;
+  }
+
+  updateRotationHum(rpm) {
+    if (!this.enabled) return;
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    if (!this.humOsc) {
+      this.humOsc = ctx.createOscillator();
+      this.humGain = ctx.createGain();
+      this.humOsc.type = 'triangle';
+      this.humGain.gain.value = 0;
+      this.humOsc.connect(this.humGain);
+      this.humGain.connect(ctx.destination);
+      this.humOsc.start();
+    }
+    const norm = Math.min(1, Math.max(0, rpm / 180));
+    this.humOsc.frequency.setTargetAtTime(55 + norm * 95, ctx.currentTime, 0.08);
+    this.humGain.gain.setTargetAtTime(norm * 0.025, ctx.currentTime, 0.08);
+  }
+
+  stopRotationHum() {
+    if (this.humGain && this.ctx) {
+      this.humGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    }
   }
 
   playClick() {
