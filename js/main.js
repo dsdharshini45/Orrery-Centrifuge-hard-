@@ -137,12 +137,15 @@ const openInstructions = () => {
   sound.playClick();
   overlayInstructions.classList.remove('hidden');
 };
-document.getElementById('btn-instructions').addEventListener('click', openInstructions);
-document.getElementById('nav-instructions').addEventListener('click', openInstructions);
-document.getElementById('btn-instructions-close').addEventListener('click', () => {
+const closeInstructions = () => {
   sound.playClick();
   overlayInstructions.classList.add('hidden');
-});
+};
+document.getElementById('btn-instructions').addEventListener('click', openInstructions);
+document.getElementById('nav-instructions').addEventListener('click', openInstructions);
+document.getElementById('btn-instructions-close').addEventListener('click', closeInstructions);
+document.getElementById('btn-instructions-back').addEventListener('click', closeInstructions);
+document.getElementById('btn-instructions-x').addEventListener('click', closeInstructions);
 
 btnSound.addEventListener('click', toggleSound);
 navSound.addEventListener('click', toggleSound);

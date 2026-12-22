@@ -110,23 +110,89 @@
       </div>
     </section>
 
-    <!-- Instructions Modal -->
-    <section id="overlay-instructions" class="overlay hidden">
-      <div class="panel modal-panel">
-        <p class="eyebrow">OPERATOR MANUAL</p>
-        <h2>INSTRUCTIONS</h2>
-        <div class="controls-guide">
-          <div><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Hold Click</kbd> — Spin Up Centrifuge</div>
-          <div><kbd>S</kbd> / <kbd>↓</kbd> — Magnetic Brake</div>
-          <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> — Shift Shield Arc Phase</div>
-          <div><kbd>P</kbd> / <kbd>ESC</kbd> — Pause / Resume</div>
-          <div><kbd>R</kbd> — Quick Restart</div>
+    <!-- Instructions / How to Play Modal -->
+    <section id="overlay-instructions" class="overlay hidden" role="dialog" aria-labelledby="howto-title">
+      <div class="panel modal-panel howto-panel">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">OPERATOR MANUAL</p>
+            <h2 id="howto-title">HOW TO PLAY</h2>
+          </div>
+          <button id="btn-instructions-x" class="close-x-btn" title="Close">✕</button>
         </div>
-        <p class="subtitle">
-          Keep RPM inside the cyan harmonic band to build your multiplier and restore stability.
-          Over-spinning builds core stress; under-spinning drains stability.
-        </p>
-        <button id="btn-instructions-close" class="primary-btn">RETURN TO CONSOLE</button>
+
+        <div class="howto-scroll">
+          <!-- Visual Mechanics Grid -->
+          <div class="howto-grid">
+            <div class="howto-card">
+              <div class="howto-visual">
+                <svg viewBox="0 0 100 64" class="howto-svg" aria-hidden="true">
+                  <circle cx="50" cy="32" r="22" fill="none" stroke="#d4a853" stroke-width="2" stroke-dasharray="6 4"/>
+                  <circle cx="50" cy="32" r="14" fill="none" stroke="#4de2d1" stroke-width="3"/>
+                  <circle cx="50" cy="32" r="6" fill="#f7d98b"/>
+                  <path d="M74 18 A26 26 0 0 1 78 40" fill="none" stroke="#f7d98b" stroke-width="2" marker-end="url(#arrow)"/>
+                </svg>
+              </div>
+              <h3>1. Centrifuge Rotation</h3>
+              <p>Hold spin to accelerate angular velocity (RPM). Keep RPM inside the cyan <strong>Harmonic Band</strong> to build multiplier and restore stability.</p>
+            </div>
+
+            <div class="howto-card">
+              <div class="howto-visual">
+                <svg viewBox="0 0 100 64" class="howto-svg" aria-hidden="true">
+                  <circle cx="50" cy="32" r="8" fill="#f7d98b"/>
+                  <circle cx="24" cy="20" r="4" fill="#ff8a5c"/>
+                  <circle cx="76" cy="44" r="3" fill="#4de2d1"/>
+                  <line x1="28" y1="22" x2="42" y2="28" stroke="#ff8a5c" stroke-width="1.5" stroke-dasharray="3 2"/>
+                  <line x1="72" y1="42" x2="58" y2="36" stroke="#4de2d1" stroke-width="1.5" stroke-dasharray="3 2"/>
+                </svg>
+              </div>
+              <h3>2. Ore Separation</h3>
+              <p>Incoming orbital ore spirals inward. Centrifugal force separates light harmonic shards from heavy slag—intercept them before they strike the core.</p>
+            </div>
+
+            <div class="howto-card">
+              <div class="howto-visual">
+                <svg viewBox="0 0 100 64" class="howto-svg" aria-hidden="true">
+                  <circle cx="50" cy="32" r="22" fill="none" stroke="rgba(212,168,83,0.35)" stroke-width="2"/>
+                  <path d="M32 18 A22 22 0 0 1 68 18" fill="none" stroke="#4de2d1" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M32 46 A22 22 0 0 0 68 46" fill="none" stroke="#4de2d1" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="50" cy="32" r="5" fill="#d4a853"/>
+                </svg>
+              </div>
+              <h3>3. Collector Rings</h3>
+              <p>Twin brass collector arcs orbit the outer ring. Align them with incoming ore to harvest energy, boost score, and reinforce containment.</p>
+            </div>
+
+            <div class="howto-card">
+              <div class="howto-visual">
+                <svg viewBox="0 0 100 64" class="howto-svg" aria-hidden="true">
+                  <path d="M16 42 Q50 12 84 30" fill="none" stroke="#4de2d1" stroke-width="2" stroke-dasharray="4 3"/>
+                  <polygon points="84,30 76,25 78,34" fill="#4de2d1"/>
+                  <circle cx="50" cy="32" r="7" fill="#d4a853"/>
+                </svg>
+              </div>
+              <h3>4. Tide Direction</h3>
+              <p>Orbital tides curve incoming trajectories clockwise or counter-clockwise. Shift your collector phase early to match the tide direction.</p>
+            </div>
+          </div>
+
+          <!-- Step-by-Step & Controls -->
+          <div class="howto-steps">
+            <h3>STEP-BY-STEP OPERATION</h3>
+            <ol>
+              <li><strong>Engage Spin:</strong> Hold <kbd>SPACE</kbd>, <kbd>W</kbd>, <kbd>↑</kbd>, or <strong>Left Click</strong> to spin up the brass core.</li>
+              <li><strong>Hold Harmonic Band:</strong> Watch the RPM gauge; use <kbd>S</kbd> or <kbd>↓</kbd> (Magnetic Brake) if RPM climbs into the red overload zone.</li>
+              <li><strong>Align Collector Rings:</strong> Tap <kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> to shift collector phase against the tide direction.</li>
+              <li><strong>Pause / Restart:</strong> Press <kbd>P</kbd> or <kbd>ESC</kbd> to pause, and <kbd>R</kbd> for quick recalibration.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="modal-footer-btns">
+          <button id="btn-instructions-back" class="secondary-btn">BACK</button>
+          <button id="btn-instructions-close" class="primary-btn">CLOSE</button>
+        </div>
       </div>
     </section>
 
