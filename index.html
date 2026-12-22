@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>G1519 Orrery Centrifuge</title>
+  <title>G1519: ORREY CENTRIFUGE</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div id="game-container">
     <canvas id="game-canvas"></canvas>
 
-    <!-- Top HUD -->
+    <!-- Top HUD (shown during gameplay) -->
     <header id="hud" class="hidden">
       <div class="hud-group">
         <div class="hud-item">
@@ -45,23 +45,100 @@
       <button id="btn-pause" class="hud-btn" title="Pause (P / Esc)">II</button>
     </header>
 
-    <!-- Menu Overlay -->
-    <section id="overlay-menu" class="overlay">
-      <div class="panel">
-        <p class="eyebrow">G1519 INSTRUMENTATION</p>
-        <h1>ORRERY CENTRIFUGE</h1>
-        <p class="subtitle">
-          Spin-driven orbital mechanics. Maintain harmonic RPM, align the brass rings,
-          and deflect incoming debris without overloading the core.
-        </p>
-        <div class="controls-guide">
-          <div><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>Hold Click</kbd> — Spin Up</div>
-          <div><kbd>S</kbd> / <kbd>↓</kbd> — Magnetic Brake</div>
-          <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> — Shift Ring Phase</div>
-          <div><kbd>P</kbd> / <kbd>ESC</kbd> — Pause</div>
+    <!-- Front Page / Menu Overlay -->
+    <section id="overlay-menu" class="overlay front-page">
+      <nav class="top-menubar" aria-label="Main Menu Bar">
+        <div class="brand-tag">G1519 // CELESTIAL MECHANICS</div>
+        <div class="menubar-actions">
+          <button id="nav-levels" class="nav-link">LEVELS</button>
+          <button id="nav-instructions" class="nav-link">INSTRUCTIONS</button>
+          <button id="nav-sound" class="nav-link">SOUND: ON</button>
+          <button id="nav-exit" class="nav-link nav-exit">EXIT</button>
         </div>
-        <button id="btn-start" class="primary-btn">ENGAGE CENTRIFUGE</button>
+      </nav>
+
+      <div class="hero-card">
+        <div class="brass-crest" aria-hidden="true">
+          <span class="crest-ring"></span>
+          <span class="crest-core"></span>
+        </div>
+        <p class="eyebrow">CELESTIAL INSTRUMENTATION</p>
+        <h1 class="hero-title">G1519: ORREY CENTRIFUGE</h1>
+        <p class="subtitle">
+          Command the golden brass orrery. Balance centrifugal torque within the harmonic band,
+          align the rotating shield arcs, and deflect incoming orbital debris.
+        </p>
+
+        <div class="active-level-pill">
+          SELECTED SECTOR: <span id="selected-level-label">I. BRASS CALIBRATION</span>
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btn-start" class="primary-btn">PLAY GAME</button>
+          <div class="menu-grid">
+            <button id="btn-levels" class="brass-btn">LEVEL SELECTION</button>
+            <button id="btn-instructions" class="brass-btn">INSTRUCTIONS</button>
+            <button id="btn-sound" class="brass-btn">SOUND: ON</button>
+            <button id="btn-exit" class="brass-btn danger-outline">EXIT</button>
+          </div>
+        </div>
+
         <p class="high-score">BEST SCORE: <span id="menu-highscore">0</span></p>
+      </div>
+    </section>
+
+    <!-- Level Selection Modal -->
+    <section id="overlay-levels" class="overlay hidden">
+      <div class="panel modal-panel">
+        <p class="eyebrow">ORBITAL SECTORS</p>
+        <h2>LEVEL SELECTION</h2>
+        <div class="level-list">
+          <button class="level-card selected" data-level="0">
+            <span class="level-name">I. BRASS CALIBRATION</span>
+            <span class="level-desc">Balanced harmonic band (85–155 RPM) &amp; steady debris.</span>
+          </button>
+          <button class="level-card" data-level="1">
+            <span class="level-name">II. HARMONIC DRIFT</span>
+            <span class="level-desc">Narrower harmonic band (95–148 RPM) &amp; faster debris.</span>
+          </button>
+          <button class="level-card" data-level="2">
+            <span class="level-name">III. SINGULARITY CORE</span>
+            <span class="level-desc">High-torque band (105–150 RPM) &amp; intense debris storm.</span>
+          </button>
+        </div>
+        <button id="btn-levels-close" class="primary-btn">CONFIRM SECTOR</button>
+      </div>
+    </section>
+
+    <!-- Instructions Modal -->
+    <section id="overlay-instructions" class="overlay hidden">
+      <div class="panel modal-panel">
+        <p class="eyebrow">OPERATOR MANUAL</p>
+        <h2>INSTRUCTIONS</h2>
+        <div class="controls-guide">
+          <div><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Hold Click</kbd> — Spin Up Centrifuge</div>
+          <div><kbd>S</kbd> / <kbd>↓</kbd> — Magnetic Brake</div>
+          <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> — Shift Shield Arc Phase</div>
+          <div><kbd>P</kbd> / <kbd>ESC</kbd> — Pause / Resume</div>
+          <div><kbd>R</kbd> — Quick Restart</div>
+        </div>
+        <p class="subtitle">
+          Keep RPM inside the cyan harmonic band to build your multiplier and restore stability.
+          Over-spinning builds core stress; under-spinning drains stability.
+        </p>
+        <button id="btn-instructions-close" class="primary-btn">RETURN TO CONSOLE</button>
+      </div>
+    </section>
+
+    <!-- Exit / Standby Modal -->
+    <section id="overlay-exit" class="overlay hidden">
+      <div class="panel modal-panel">
+        <p class="eyebrow">CONTAINMENT STANDBY</p>
+        <h2>SESSION TERMINATED</h2>
+        <p class="subtitle">
+          The G1519 Orrery Centrifuge has been placed into safe standby mode.
+        </p>
+        <button id="btn-exit-return" class="primary-btn">RE-ENGAGE CONSOLE</button>
       </div>
     </section>
 
@@ -73,6 +150,7 @@
         <div class="btn-row">
           <button id="btn-resume" class="primary-btn">RESUME</button>
           <button id="btn-restart-pause" class="secondary-btn">RESTART</button>
+          <button id="btn-menu-pause" class="secondary-btn">MAIN MENU</button>
         </div>
       </div>
     </section>
@@ -96,7 +174,10 @@
             <span id="final-rpm" class="hud-value">0</span>
           </div>
         </div>
-        <button id="btn-restart" class="primary-btn">RECALIBRATE &amp; RETRY</button>
+        <div class="btn-row">
+          <button id="btn-restart" class="primary-btn">RECALIBRATE &amp; RETRY</button>
+          <button id="btn-menu-gameover" class="secondary-btn">MAIN MENU</button>
+        </div>
       </div>
     </section>
   </div>
