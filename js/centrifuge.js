@@ -31,6 +31,7 @@ export class OrreryCentrifuge {
     this.ripples = [];
     this.feedbacks = [];
     this.mixedCores = this._createMixedCores(12);
+    this.oresCollected = 0;
     this.oresRemaining = this.mixedCores.length;
     this.launchTimer = 2.2;
     this.spawnTimer = 1.6;
@@ -181,17 +182,20 @@ export class OrreryCentrifuge {
         if (targetType && targetType.id === d.oreType.id) {
           state.addScore(100);
           state.stability = Math.min(100, state.stability + 5);
+          this.oresCollected += 1;
           this.oresRemaining = Math.max(0, this.oresRemaining - 1);
           this.particles.burst(dx, dy, 14, 170, d.oreType.color, 3.0, 0.5);
           this.ripples.push({ x: dx, y: dy, r: 6, maxR: 38, color: d.oreType.color, life: 0.4, maxLife: 0.4 });
-          this.feedbacks.push({ x: dx, y: dy - 10, text: 'CORRECT +100', color: '#4de2d1', life: 0.85, maxLife: 0.85 });
+          this.feedbacks.push({ x: dx, y: dy - 10, text: `${d.oreType.label} +100`, color: d.oreType.color, life: 0.85, maxLife: 0.85 });
           this.lastEvent = 'CORRECT';
         } else {
+          state.score = Math.max(0, state.score - 25);
           state.stability = Math.max(0, state.stability - 8);
+          state.stress = Math.min(100, state.stress + 6);
           this.mixedCores.unshift({ type: d.oreType, angle: d.theta, radiusFactor: 0.16 });
           this.particles.burst(dx, dy, 10, 130, '#ff5c6c', 2.6, 0.4);
           this.ripples.push({ x: dx, y: dy, r: 6, maxR: 34, color: '#ff5c6c', life: 0.35, maxLife: 0.35 });
-          this.feedbacks.push({ x: dx, y: dy - 10, text: 'INCORRECT!', color: '#ff5c6c', life: 0.85, maxLife: 0.85 });
+          this.feedbacks.push({ x: dx, y: dy - 10, text: 'INCORRECT -25', color: '#ff5c6c', life: 0.85, maxLife: 0.85 });
           this.lastEvent = 'INCORRECT';
         }
         this.debris.splice(i, 1);

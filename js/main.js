@@ -17,6 +17,7 @@ const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
 const hudScore = document.getElementById('hud-score');
 const hudTimer = document.getElementById('hud-timer');
+const hudCollected = document.getElementById('hud-collected');
 const hudOres = document.getElementById('hud-ores');
 const hudRpm = document.getElementById('hud-rpm');
 const hudMultiplier = document.getElementById('hud-multiplier');
@@ -246,6 +247,7 @@ function loop(now) {
     hudScore.textContent = Math.floor(state.score);
     hudTimer.textContent = formatTime(state.remainingTime);
     hudTimer.classList.toggle('timer-warning', state.remainingTime <= 30);
+    hudCollected.textContent = centrifuge.oresCollected;
     hudOres.textContent = centrifuge.oresRemaining;
     hudRpm.textContent = Math.round(centrifuge.rpm);
     hudMultiplier.textContent = `${state.multiplier.toFixed(1)}x`;
