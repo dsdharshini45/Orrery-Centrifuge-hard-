@@ -4,9 +4,11 @@ import { OrreryCentrifuge } from './centrifuge.js';
 import { SoundManager } from './audio.js';
 
 const LEVELS = [
-  { name: 'I. BRASS CALIBRATION', minRpm: 85, maxRpm: 155 },
-  { name: 'II. HARMONIC DRIFT', minRpm: 95, maxRpm: 148 },
-  { name: 'III. SINGULARITY CORE', minRpm: 105, maxRpm: 150 },
+  { name: '01. BRASS CALIBRATION', minRpm: 85, maxRpm: 155 },
+  { name: '02. HARMONIC DRIFT', minRpm: 95, maxRpm: 148 },
+  { name: '03. TIDAL SHEAR', minRpm: 102, maxRpm: 146 },
+  { name: '04. ECLIPSE RESONANCE', minRpm: 110, maxRpm: 145 },
+  { name: '05. SINGULARITY CORE', minRpm: 118, maxRpm: 145 },
 ];
 
 const canvas = document.getElementById('game-canvas');
@@ -14,6 +16,7 @@ const ctx = canvas.getContext('2d');
 
 const hud = document.getElementById('hud');
 const hudScore = document.getElementById('hud-score');
+const hudTimer = document.getElementById('hud-timer');
 const hudRpm = document.getElementById('hud-rpm');
 const hudMultiplier = document.getElementById('hud-multiplier');
 const barStability = document.getElementById('bar-stability');
@@ -31,6 +34,8 @@ const selectedLevelLabel = document.getElementById('selected-level-label');
 const finalScore = document.getElementById('final-score');
 const finalHighScore = document.getElementById('final-highscore');
 const finalRpm = document.getElementById('final-rpm');
+const gameoverEyebrow = document.getElementById('gameover-eyebrow');
+const gameoverTitle = document.getElementById('gameover-title');
 
 const btnSound = document.getElementById('btn-sound');
 const navSound = document.getElementById('nav-sound');
@@ -54,6 +59,27 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+function formatTime(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+function syncLevelCards() {
+  document.querySelectorAll('.level-card').forEach((card) => {
+    const idx = Number(card.dataset.level) || 0;
+    const unlocked = idx < state.unlockedLevels;
+    card.classList.toggle('locked', !unlocked);
+    card.disabled = !unlocked;
+    const statusEl = card.querySelector('.level-lock-status');
+    if (statusEl) {
+      statusEl.textContent = unlocked ? 'UNLOCKED' : 'LOCKED';
+    }
+    card.classList.toggle('selected', idx === selectedLevel);
+  });
+}
+
 function syncUI() {
   const s = state.current;
   overlayMenu.classList.toggle('hidden', s !== GameStates.MENU);
@@ -65,6 +91,16 @@ function syncUI() {
   finalScore.textContent = Math.floor(state.score);
   finalHighScore.textContent = state.highScore;
   finalRpm.textContent = state.peakRpm;
+
+  if (state.endReason === 'TIMEOUT') {
+    gameoverEyebrow.textContent = '3:00 CYCLE COMPLETE';
+    gameoverTitle.textContent = 'TIME EXPIRED';
+  } else {
+    gameoverEyebrow.textContent = 'CORE CONTAINMENT LOST';
+    gameoverTitle.textContent = 'CENTRIFUGE HALTED';
+  }
+
+  syncLevelCards();
 }
 
 function applyLevelSettings() {
@@ -125,10 +161,11 @@ document.getElementById('btn-levels-close').addEventListener('click', () => {
 
 document.querySelectorAll('.level-card').forEach((card) => {
   card.addEventListener('click', () => {
+    const idx = Number(card.dataset.level) || 0;
+    if (idx >= state.unlockedLevels) return;
     sound.playClick();
-    selectedLevel = Number(card.dataset.level) || 0;
-    document.querySelectorAll('.level-card').forEach((c) => c.classList.remove('selected'));
-    card.classList.add('selected');
+    selectedLevel = idx;
+    syncLevelCards();
     applyLevelSettings();
   });
 });
@@ -190,16 +227,27 @@ function loop(now) {
 
   if (state.current === GameStates.PLAYING) {
     state.elapsed += dt;
-    const gameOver = centrifuge.update(dt, input, state, width, height);
+    state.remainingTime = Math.max(0, state.remainingTime - dt);
+    const containmentLost = centrifuge.update(dt, input, state, width, height);
+    const timedOut = state.remainingTime <= 0;
 
     hudScore.textContent = Math.floor(state.score);
+    hudTimer.textContent = formatTime(state.remainingTime);
+    hudTimer.classList.toggle('timer-warning', state.remainingTime <= 30);
     hudRpm.textContent = Math.round(centrifuge.rpm);
     hudMultiplier.textContent = `${state.multiplier.toFixed(1)}x`;
     barStability.style.width = `${Math.max(0, state.stability)}%`;
     barStress.style.width = `${Math.min(100, state.stress)}%`;
 
-    if (gameOver) {
-      sound.playImpact();
+    if (timedOut || containmentLost) {
+      if (timedOut) {
+        state.endReason = 'TIMEOUT';
+        state.unlockNextLevel(selectedLevel);
+        sound.playDeflect();
+      } else {
+        state.endReason = 'CONTAINMENT_LOST';
+        sound.playImpact();
+      }
       state.setState(GameStates.GAME_OVER);
       syncUI();
     }

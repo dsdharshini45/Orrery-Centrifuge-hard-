@@ -6,17 +6,22 @@ export const GameStates = Object.freeze({
 });
 
 const STORAGE_KEY = 'g1519_orrery_highscore';
+const UNLOCK_KEY = 'g1519_orrery_unlocked';
+export const LEVEL_DURATION_SEC = 180;
 
 export class GameStateManager {
   constructor() {
     this.current = GameStates.MENU;
     this.score = 0;
     this.highScore = this._loadHighScore();
+    this.unlockedLevels = this._loadUnlockedLevels();
     this.peakRpm = 0;
     this.multiplier = 1.0;
     this.stability = 100;
     this.stress = 0;
     this.elapsed = 0;
+    this.remainingTime = LEVEL_DURATION_SEC;
+    this.endReason = 'CONTAINMENT_LOST';
   }
 
   _loadHighScore() {
@@ -36,6 +41,28 @@ export class GameStateManager {
     }
   }
 
+  _loadUnlockedLevels() {
+    try {
+      const raw = localStorage.getItem(UNLOCK_KEY);
+      const val = raw ? parseInt(raw, 10) : 1;
+      return Math.max(1, Math.min(5, isNaN(val) ? 1 : val));
+    } catch {
+      return 1;
+    }
+  }
+
+  unlockNextLevel(currentLevelIndex) {
+    const next = Math.min(5, currentLevelIndex + 2);
+    if (next > this.unlockedLevels) {
+      this.unlockedLevels = next;
+      try {
+        localStorage.setItem(UNLOCK_KEY, String(this.unlockedLevels));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
   resetRun() {
     this.score = 0;
     this.peakRpm = 0;
@@ -43,6 +70,8 @@ export class GameStateManager {
     this.stability = 100;
     this.stress = 0;
     this.elapsed = 0;
+    this.remainingTime = LEVEL_DURATION_SEC;
+    this.endReason = 'CONTAINMENT_LOST';
   }
 
   setState(nextState) {

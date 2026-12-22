@@ -361,6 +361,58 @@ h2 {
   gap: 10px;
   margin: 16px 0 20px;
   text-align: left;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.level-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.diff-easy { color: #4de2d1; }
+.diff-moderate { color: #f7d98b; }
+.diff-hard { color: #ffad5c; }
+.diff-expert { color: #ff7a5c; }
+.diff-extreme { color: #ff5c6c; }
+
+.level-lock-status {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.level-card.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.level-card.locked:hover {
+  transform: none;
+  border-color: rgba(212, 168, 83, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.level-card.locked .level-lock-status {
+  color: var(--text-muted);
+}
+
+.hud-value.timer-warning {
+  color: var(--danger);
 }
 
 .level-card {

@@ -18,6 +18,10 @@
           <span id="hud-score" class="hud-value">0</span>
         </div>
         <div class="hud-item">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">03:00</span>
+        </div>
+        <div class="hud-item">
           <span class="hud-label">RPM</span>
           <span id="hud-rpm" class="hud-value">0</span>
         </div>
@@ -94,16 +98,44 @@
         <h2>LEVEL SELECTION</h2>
         <div class="level-list">
           <button class="level-card selected" data-level="0">
-            <span class="level-name">I. BRASS CALIBRATION</span>
-            <span class="level-desc">Balanced harmonic band (85–155 RPM) &amp; steady debris.</span>
+            <div class="level-top">
+              <span class="level-name">01. BRASS CALIBRATION</span>
+              <span class="level-badge diff-easy">EASY</span>
+            </div>
+            <span class="level-desc">Wide harmonic band (85–155 RPM) &amp; steady orbital ore.</span>
+            <span class="level-lock-status">UNLOCKED</span>
           </button>
-          <button class="level-card" data-level="1">
-            <span class="level-name">II. HARMONIC DRIFT</span>
-            <span class="level-desc">Narrower harmonic band (95–148 RPM) &amp; faster debris.</span>
+          <button class="level-card locked" data-level="1" disabled>
+            <div class="level-top">
+              <span class="level-name">02. HARMONIC DRIFT</span>
+              <span class="level-badge diff-moderate">MODERATE</span>
+            </div>
+            <span class="level-desc">Narrower harmonic band (95–148 RPM) &amp; shifting tides.</span>
+            <span class="level-lock-status">LOCKED</span>
           </button>
-          <button class="level-card" data-level="2">
-            <span class="level-name">III. SINGULARITY CORE</span>
-            <span class="level-desc">High-torque band (105–150 RPM) &amp; intense debris storm.</span>
+          <button class="level-card locked" data-level="2" disabled>
+            <div class="level-top">
+              <span class="level-name">03. TIDAL SHEAR</span>
+              <span class="level-badge diff-hard">HARD</span>
+            </div>
+            <span class="level-desc">Tighter band (102–146 RPM) &amp; rapid ore separation.</span>
+            <span class="level-lock-status">LOCKED</span>
+          </button>
+          <button class="level-card locked" data-level="3" disabled>
+            <div class="level-top">
+              <span class="level-name">04. ECLIPSE RESONANCE</span>
+              <span class="level-badge diff-expert">EXPERT</span>
+            </div>
+            <span class="level-desc">High-torque band (110–145 RPM) &amp; heavy slag storms.</span>
+            <span class="level-lock-status">LOCKED</span>
+          </button>
+          <button class="level-card locked" data-level="4" disabled>
+            <div class="level-top">
+              <span class="level-name">05. SINGULARITY CORE</span>
+              <span class="level-badge diff-extreme">EXTREME</span>
+            </div>
+            <span class="level-desc">Razor-thin band (118–145 RPM) &amp; relentless orbital surge.</span>
+            <span class="level-lock-status">LOCKED</span>
           </button>
         </div>
         <button id="btn-levels-close" class="primary-btn">CONFIRM SECTOR</button>
@@ -221,11 +253,11 @@
       </div>
     </section>
 
-    <!-- Game Over Overlay -->
+    <!-- Game Over / Timeout Overlay -->
     <section id="overlay-gameover" class="overlay hidden">
       <div class="panel">
-        <p class="eyebrow">CORE CONTAINMENT LOST</p>
-        <h2>CENTRIFUGE HALTED</h2>
+        <p id="gameover-eyebrow" class="eyebrow">CORE CONTAINMENT LOST</p>
+        <h2 id="gameover-title">CENTRIFUGE HALTED</h2>
         <div class="stats-grid">
           <div class="stat">
             <span class="hud-label">FINAL SCORE</span>
