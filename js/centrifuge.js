@@ -114,6 +114,15 @@ export class OrreryCentrifuge {
       this.omega += this.tideCurrent * 1.45 * dt;
     }
 
+    // Level 4+: Retrograde Planetary Arm Reversal
+    if (this.levelIndex >= 3) {
+      this.armReversalTimer -= dt;
+      if (this.armReversalTimer <= 0) {
+        this.armDirection *= -1;
+        this.armReversalTimer = 12;
+      }
+    }
+
     this.omega = Math.max(0, Math.min(this.omega, 25));
     this.rpm = (this.omega * 60) / TWO_PI;
     state.recordRpm(this.rpm);
@@ -226,6 +235,31 @@ export class OrreryCentrifuge {
 
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
+
+      // Level 4+: Advanced collision detection with orbiting crimson eclipse obstacles
+      if (this.levelIndex >= 3 && d.isOre && Math.abs(d.dist - baseRadius * 0.72) < 10) {
+        let hitObstacle = false;
+        for (let m = 0; m < 4; m++) {
+          const ma = -this.ringAngles[0] * 1.4 + (TWO_PI * m) / 4;
+          let diff = ((d.theta - ma + Math.PI) % TWO_PI) - Math.PI;
+          if (diff < -Math.PI) diff += TWO_PI;
+          if (Math.abs(diff) < 0.14) {
+            hitObstacle = true;
+            break;
+          }
+        }
+        if (hitObstacle) {
+          state.score = Math.max(0, state.score - 35);
+          state.stability = Math.max(0, state.stability - 10);
+          this.shake = 7;
+          this.mixedCores.unshift({ type: d.oreType, angle: d.theta, radiusFactor: 0.16 });
+          this.particles.burst(dx, dy, 10, 140, '#ff5c6c', 2.8, 0.4);
+          this.feedbacks.push({ x: dx, y: dy - 10, text: 'ECLIPSE HIT -35', color: '#ff5c6c', life: 0.85, maxLife: 0.85 });
+          this.lastEvent = 'INCORRECT';
+          this.debris.splice(i, 1);
+          continue;
+        }
+      }
 
       // Outgoing mixed ore reaching its lane's collector ring
       const targetRadius = this.levelIndex >= 1 && d.lane === 0 ? innerLaneRadius : shieldRadius;
@@ -567,6 +601,31 @@ export class OrreryCentrifuge {
     for (const d of this.debris) {
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
+
+      // Level 4+: Advanced collision detection with orbiting crimson eclipse obstacles
+      if (this.levelIndex >= 3 && d.isOre && Math.abs(d.dist - baseRadius * 0.72) < 10) {
+        let hitObstacle = false;
+        for (let m = 0; m < 4; m++) {
+          const ma = -this.ringAngles[0] * 1.4 + (TWO_PI * m) / 4;
+          let diff = ((d.theta - ma + Math.PI) % TWO_PI) - Math.PI;
+          if (diff < -Math.PI) diff += TWO_PI;
+          if (Math.abs(diff) < 0.14) {
+            hitObstacle = true;
+            break;
+          }
+        }
+        if (hitObstacle) {
+          state.score = Math.max(0, state.score - 35);
+          state.stability = Math.max(0, state.stability - 10);
+          this.shake = 7;
+          this.mixedCores.unshift({ type: d.oreType, angle: d.theta, radiusFactor: 0.16 });
+          this.particles.burst(dx, dy, 10, 140, '#ff5c6c', 2.8, 0.4);
+          this.feedbacks.push({ x: dx, y: dy - 10, text: 'ECLIPSE HIT -35', color: '#ff5c6c', life: 0.85, maxLife: 0.85 });
+          this.lastEvent = 'INCORRECT';
+          this.debris.splice(i, 1);
+          continue;
+        }
+      }
       ctx.fillStyle = d.isOre ? d.oreType.color : '#ff8a5c';
       ctx.beginPath();
       ctx.arc(dx, dy, d.radius, 0, TWO_PI);
