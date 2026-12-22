@@ -31,6 +31,7 @@ export class OrreryCentrifuge {
     this.epicycleAngle = 0;
     this.ringAngles = [0, 1.2, 2.5];
     this.phaseOffset = 0;
+    this.innerPhaseOffset = 0;
     this.rpm = (this.omega * 60) / TWO_PI;
 
     this.harmonicMinRpm = 85;
@@ -110,7 +111,11 @@ export class OrreryCentrifuge {
       this.phaseOffset += diff * Math.min(1, 6.5 * dt);
     }
 
-    // Advance rotations
+    // Independent inner lane phase shift (Q / E)
+    const innerDir = input.getInnerPhaseShift();
+    if (innerDir !== 0) {
+      this.innerPhaseOffset += innerDir * 3.4 * dt;
+    }
     this.angle = (this.angle + this.omega * dt) % TWO_PI;
     this.epicycleAngle = (this.epicycleAngle + this.omega * 1.65 * dt) % TWO_PI;
     this.ringAngles[0] = (this.ringAngles[0] + this.omega * 0.65 * dt) % TWO_PI;
@@ -192,7 +197,7 @@ export class OrreryCentrifuge {
     const shieldRadius = baseRadius * 0.88;
     const coreRadius = baseRadius * 0.24;
     const shieldAngle = this.angle + this.phaseOffset;
-    const innerShieldAngle = -this.angle * 0.75 + this.phaseOffset;
+    const innerShieldAngle = -this.angle * 0.75 + this.innerPhaseOffset;
 
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
@@ -364,7 +369,7 @@ export class OrreryCentrifuge {
     const innerLaneRadius = baseRadius * 0.56;
     const shieldRadius = baseRadius * 0.88;
     const shieldAngle = this.angle + this.phaseOffset;
-    const innerShieldAngle = -this.angle * 0.75 + this.phaseOffset;
+    const innerShieldAngle = -this.angle * 0.75 + this.innerPhaseOffset;
 
     if (this.levelIndex >= 1) {
       // Level 2: Inner Lane (AETHER / COPPER) & Outer Lane (GOLD / COBALT)
@@ -394,6 +399,21 @@ export class OrreryCentrifuge {
 
       drawDualLane(innerLaneRadius, innerShieldAngle, LEVEL2_INNER_ORES, -14);
       drawDualLane(shieldRadius, shieldAngle, LEVEL2_OUTER_ORES, 16);
+
+      // Clear alignment reticle ticks for both lanes
+      const drawReticle = (r, ang, color) => {
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r - 8, 0);
+        ctx.lineTo(r + 8, 0);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawReticle(innerLaneRadius, innerShieldAngle, '#4de2d1');
+      drawReticle(shieldRadius, shieldAngle, '#f7d98b');
     } else {
       const sectorSpan = TWO_PI / 3;
       ctx.lineWidth = 8;

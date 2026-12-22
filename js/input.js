@@ -87,4 +87,11 @@ export class InputManager {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) dir += 1;
     return dir;
   }
+
+  getInnerPhaseShift() {
+    let dir = 0;
+    if (this.keys.has('KeyQ')) dir -= 1;
+    if (this.keys.has('KeyE')) dir += 1;
+    return dir;
+  }
 }
