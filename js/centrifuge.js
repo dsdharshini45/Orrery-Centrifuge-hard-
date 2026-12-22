@@ -48,7 +48,7 @@ export class OrreryCentrifuge {
     this.armDirection = 1;
     this.armReversalTimer = 12;
     this.mixedCores = this._createMixedCores(
-      levelIndex >= 3 ? 20 : levelIndex >= 2 ? 18 : levelIndex >= 1 ? 16 : 12
+      levelIndex >= 4 ? 24 : levelIndex >= 3 ? 20 : levelIndex >= 2 ? 18 : levelIndex >= 1 ? 16 : 12
     );
     this.oresCollected = 0;
     this.oresRemaining = this.mixedCores.length;
@@ -373,9 +373,13 @@ export class OrreryCentrifuge {
     const cy = height * 0.5 + (Math.random() - 0.5) * this.shake;
     const baseRadius = Math.min(width, height) * 0.34;
 
-    // Background radial glow (Level 4: crimson-gold Eclipse, Level 3: abyssal tidal, Level 2: emerald-indigo, Level 1: deep brass)
+    // Background radial glow (Level 5: Grand Singularity, Level 4: crimson-gold Eclipse, Level 3: abyssal tidal, Level 2: emerald-indigo, Level 1: deep brass)
     const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseRadius * 1.9);
-    if (this.levelIndex >= 3) {
+    if (this.levelIndex >= 4) {
+      bgGrad.addColorStop(0, 'rgba(110, 62, 16, 0.52)');
+      bgGrad.addColorStop(0.55, 'rgba(42, 16, 54, 0.35)');
+      bgGrad.addColorStop(1, 'rgba(6, 7, 12, 0)');
+    } else if (this.levelIndex >= 3) {
       bgGrad.addColorStop(0, 'rgba(82, 26, 36, 0.45)');
       bgGrad.addColorStop(0.6, 'rgba(28, 14, 24, 0.3)');
       bgGrad.addColorStop(1, 'rgba(6, 7, 12, 0)');
@@ -529,30 +533,33 @@ export class OrreryCentrifuge {
       });
     }
 
-    // Central epicycle arm
-    ctx.save();
-    ctx.rotate(this.angle);
-    const armLen = baseRadius * 0.42;
-    ctx.strokeStyle = '#d4a853';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(armLen, 0);
-    ctx.stroke();
+    // Central epicycle arm(s) (Level 5 features 3-way grand celestial arms)
+    const armCount = this.levelIndex >= 4 ? 3 : 1;
+    for (let aIdx = 0; aIdx < armCount; aIdx++) {
+      ctx.save();
+      ctx.rotate(this.angle + (TWO_PI * aIdx) / armCount);
+      const armLen = baseRadius * 0.42;
+      ctx.strokeStyle = '#d4a853';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(armLen, 0);
+      ctx.stroke();
 
-    ctx.translate(armLen, 0);
-    ctx.rotate(this.epicycleAngle);
-    ctx.strokeStyle = '#f7d98b';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-14, 0);
-    ctx.lineTo(14, 0);
-    ctx.stroke();
-    ctx.fillStyle = '#4de2d1';
-    ctx.beginPath();
-    ctx.arc(14, 0, 4, 0, TWO_PI);
-    ctx.fill();
-    ctx.restore();
+      ctx.translate(armLen, 0);
+      ctx.rotate(this.epicycleAngle);
+      ctx.strokeStyle = '#f7d98b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(14, 0);
+      ctx.stroke();
+      ctx.fillStyle = this.levelIndex >= 4 ? '#f7d98b' : '#4de2d1';
+      ctx.beginPath();
+      ctx.arc(14, 0, 4, 0, TWO_PI);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Mixed cores orbiting inside the central centrifuge
     this.mixedCores.forEach((core, idx) => {
@@ -678,6 +685,16 @@ export class OrreryCentrifuge {
           ? `PLANETARY ARM ↻ • REV IN ${Math.ceil(this.armReversalTimer)}s`
           : `PLANETARY ARM ↺ • REV IN ${Math.ceil(this.armReversalTimer)}s`;
       ctx.fillText(armLabel, cx, height - 64);
+      ctx.restore();
+    }
+
+    // Level 5: Grand Singularity Core Objective Banner
+    if (this.levelIndex >= 4) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f7d98b';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      ctx.fillText(`SINGULARITY CORE • ${this.oresRemaining} ORES REMAINING`, cx, height - 84);
       ctx.restore();
     }
 
