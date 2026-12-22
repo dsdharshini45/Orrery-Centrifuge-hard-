@@ -103,8 +103,13 @@ function syncUI() {
   finalRpm.textContent = state.peakRpm;
 
   if (state.endReason === 'VICTORY') {
-    gameoverEyebrow.textContent = 'ALL ORES SEPARATED';
-    gameoverTitle.textContent = 'LABORATORY COMPLETE';
+    if (selectedLevel === LEVELS.length - 1) {
+      gameoverEyebrow.textContent = 'CELESTIAL MACHINE HARMONIZED';
+      gameoverTitle.textContent = 'GRAND SINGULARITY MASTERED';
+    } else {
+      gameoverEyebrow.textContent = 'ALL ORES SEPARATED';
+      gameoverTitle.textContent = 'LABORATORY COMPLETE';
+    }
     btnNextLevel.classList.toggle('hidden', selectedLevel >= LEVELS.length - 1);
   } else if (state.endReason === 'TIMEOUT') {
     gameoverEyebrow.textContent = '3:00 CYCLE COMPLETE';
@@ -276,7 +281,9 @@ function loop(now) {
       if (allOresSeparated) {
         state.endReason = 'VICTORY';
         state.unlockNextLevel(selectedLevel);
-        sound.playDeflect();
+        centrifuge.particles.burst(width * 0.5, height * 0.5, 36, 240, '#f7d98b', 3.5, 0.8);
+        centrifuge.particles.burst(width * 0.5, height * 0.5, 24, 180, '#4de2d1', 3.0, 0.7);
+        sound.playVictory();
       } else if (timedOut) {
         state.endReason = 'TIMEOUT';
         sound.playImpact();
