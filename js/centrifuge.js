@@ -2,6 +2,12 @@ import { ParticleSystem } from './particles.js';
 
 const TWO_PI = Math.PI * 2;
 
+const ORE_TYPES = [
+  { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
+  { id: 'AETHER', label: 'AETHER', color: '#4de2d1' },
+  { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
+];
+
 export class OrreryCentrifuge {
   constructor() {
     this.particles = new ParticleSystem(200);
@@ -11,6 +17,7 @@ export class OrreryCentrifuge {
   reset() {
     this.omega = 6.5; // rad/s (~62 RPM initial spin)
     this.angle = 0;
+    this.epicycleAngle = 0;
     this.ringAngles = [0, 1.2, 2.5];
     this.phaseOffset = 0;
     this.rpm = (this.omega * 60) / TWO_PI;
@@ -21,10 +28,26 @@ export class OrreryCentrifuge {
     this.stallRpm = 42;
 
     this.debris = [];
+    this.mixedCores = this._createMixedCores(12);
+    this.oresRemaining = this.mixedCores.length;
+    this.launchTimer = 2.2;
     this.spawnTimer = 1.6;
     this.pulsePhase = 0;
     this.shake = 0;
     this.particles.clear();
+  }
+
+  _createMixedCores(count) {
+    const cores = [];
+    for (let i = 0; i < count; i++) {
+      const ore = ORE_TYPES[i % ORE_TYPES.length];
+      cores.push({
+        type: ore,
+        angle: (TWO_PI * i) / count,
+        radiusFactor: 0.12 + (i % 3) * 0.04,
+      });
+    }
+    return cores;
   }
 
   update(dt, input, state, width, height) {
@@ -55,10 +78,28 @@ export class OrreryCentrifuge {
 
     // Advance rotations
     this.angle = (this.angle + this.omega * dt) % TWO_PI;
+    this.epicycleAngle = (this.epicycleAngle + this.omega * 1.65 * dt) % TWO_PI;
     this.ringAngles[0] = (this.ringAngles[0] + this.omega * 0.65 * dt) % TWO_PI;
     this.ringAngles[1] = (this.ringAngles[1] - this.omega * 0.45 * dt) % TWO_PI;
     this.ringAngles[2] = (this.ringAngles[2] + this.omega * 0.25 * dt) % TWO_PI;
     this.pulsePhase += dt * (2 + this.omega * 0.3);
+
+    // Launch mixed cores outward from the epicycle arm when spinning
+    this.launchTimer -= dt;
+    if (this.launchTimer <= 0 && this.mixedCores.length > 0 && this.rpm >= this.stallRpm) {
+      this.launchTimer = Math.max(1.2, 3.0 - this.rpm * 0.01);
+      const core = this.mixedCores.pop();
+      const launchAngle = this.angle + this.epicycleAngle * 0.35;
+      this.debris.push({
+        theta: launchAngle,
+        dist: baseRadius * 0.28,
+        speed: -(75 + this.omega * 6), // negative = outward toward collector rings
+        angularSpeed: 0.25,
+        radius: 7,
+        oreType: core.type,
+        isOre: true,
+      });
+    }
 
     // Harmonic band, stability & stress logic
     const inHarmonic =
@@ -124,8 +165,26 @@ export class OrreryCentrifuge {
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
 
+      // Outgoing mixed ore reaching outer collector rings
+      if (d.isOre && d.dist >= shieldRadius) {
+        const collectorIndex = this._getCollectorAtAngle(d.theta, shieldAngle);
+        const targetType = ORE_TYPES[collectorIndex];
+        if (targetType && targetType.id === d.oreType.id) {
+          state.addScore(100);
+          state.stability = Math.min(100, state.stability + 5);
+          this.oresRemaining = Math.max(0, this.oresRemaining - 1);
+          this.particles.burst(dx, dy, 12, 160, d.oreType.color, 2.8, 0.45);
+        } else {
+          state.stability = Math.max(0, state.stability - 8);
+          this.mixedCores.unshift({ type: d.oreType, angle: d.theta, radiusFactor: 0.16 });
+          this.particles.burst(dx, dy, 8, 120, '#ff5c6c', 2.4, 0.35);
+        }
+        this.debris.splice(i, 1);
+        continue;
+      }
+
       // Check shield arc deflection (two opposite 70-degree arcs)
-      if (Math.abs(d.dist - shieldRadius) < 14) {
+      if (!d.isOre && Math.abs(d.dist - shieldRadius) < 14) {
         if (this._isAngleCovered(d.theta, shieldAngle, 0.62)) {
           state.addScore(45);
           state.stability = Math.min(100, state.stability + 3);
@@ -160,6 +219,12 @@ export class OrreryCentrifuge {
       angularSpeed: (Math.random() - 0.5) * 0.7,
       radius: 6 + Math.random() * 4,
     });
+  }
+
+  _getCollectorAtAngle(target, shieldCenter) {
+    let rel = (target - shieldCenter) % TWO_PI;
+    if (rel < 0) rel += TWO_PI;
+    return Math.floor((rel / TWO_PI) * 3) % 3;
   }
 
   _isAngleCovered(target, shieldCenter, halfWidth) {
@@ -218,19 +283,65 @@ export class OrreryCentrifuge {
       ctx.restore();
     });
 
-    // Rotating shield arcs (driven by spin + player phase)
+    // Clearly marked outer collector rings (GOLD, AETHER, COPPER)
     const shieldRadius = baseRadius * 0.88;
     const shieldAngle = this.angle + this.phaseOffset;
-    ctx.strokeStyle = inHarmonic ? '#4de2d1' : '#f3cf7a';
-    ctx.lineWidth = 7;
+    const sectorSpan = TWO_PI / 3;
+    ctx.lineWidth = 8;
     ctx.lineCap = 'round';
-    for (let k = 0; k < 2; k++) {
-      const start = shieldAngle + k * Math.PI - 0.62;
-      const end = shieldAngle + k * Math.PI + 0.62;
+    ORE_TYPES.forEach((ore, idx) => {
+      const start = shieldAngle + idx * sectorSpan + 0.12;
+      const end = shieldAngle + (idx + 1) * sectorSpan - 0.12;
+      ctx.strokeStyle = ore.color;
       ctx.beginPath();
       ctx.arc(0, 0, shieldRadius, start, end);
       ctx.stroke();
-    }
+
+      const mid = (start + end) * 0.5;
+      ctx.save();
+      ctx.translate(Math.cos(mid) * (shieldRadius + 16), Math.sin(mid) * (shieldRadius + 16));
+      ctx.fillStyle = ore.color;
+      ctx.font = 'bold 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ore.label, 0, 0);
+      ctx.restore();
+    });
+
+    // Central epicycle arm
+    ctx.save();
+    ctx.rotate(this.angle);
+    const armLen = baseRadius * 0.42;
+    ctx.strokeStyle = '#d4a853';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(armLen, 0);
+    ctx.stroke();
+
+    ctx.translate(armLen, 0);
+    ctx.rotate(this.epicycleAngle);
+    ctx.strokeStyle = '#f7d98b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-14, 0);
+    ctx.lineTo(14, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#4de2d1';
+    ctx.beginPath();
+    ctx.arc(14, 0, 4, 0, TWO_PI);
+    ctx.fill();
+    ctx.restore();
+
+    // Mixed cores orbiting inside the central centrifuge
+    this.mixedCores.forEach((core, idx) => {
+      const a = core.angle + this.angle * 0.8 + idx * 0.1;
+      const r = baseRadius * core.radiusFactor;
+      ctx.fillStyle = core.type.color;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 4.5, 0, TWO_PI);
+      ctx.fill();
+    });
 
     // Central centrifuge core
     const coreRadius = baseRadius * 0.24;
@@ -265,11 +376,11 @@ export class OrreryCentrifuge {
     }
     ctx.restore();
 
-    // Incoming debris
+    // Incoming debris & outgoing mixed ores
     for (const d of this.debris) {
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
-      ctx.fillStyle = '#ff8a5c';
+      ctx.fillStyle = d.isOre ? d.oreType.color : '#ff8a5c';
       ctx.beginPath();
       ctx.arc(dx, dy, d.radius, 0, TWO_PI);
       ctx.fill();

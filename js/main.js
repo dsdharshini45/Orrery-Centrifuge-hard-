@@ -4,7 +4,7 @@ import { OrreryCentrifuge } from './centrifuge.js';
 import { SoundManager } from './audio.js';
 
 const LEVELS = [
-  { name: '01. BRASS CALIBRATION', minRpm: 85, maxRpm: 155 },
+  { name: '01. THE BRASS LABORATORY', minRpm: 85, maxRpm: 155 },
   { name: '02. HARMONIC DRIFT', minRpm: 95, maxRpm: 148 },
   { name: '03. TIDAL SHEAR', minRpm: 102, maxRpm: 146 },
   { name: '04. ECLIPSE RESONANCE', minRpm: 110, maxRpm: 145 },
@@ -17,6 +17,7 @@ const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
 const hudScore = document.getElementById('hud-score');
 const hudTimer = document.getElementById('hud-timer');
+const hudOres = document.getElementById('hud-ores');
 const hudRpm = document.getElementById('hud-rpm');
 const hudMultiplier = document.getElementById('hud-multiplier');
 const barStability = document.getElementById('bar-stability');
@@ -92,7 +93,10 @@ function syncUI() {
   finalHighScore.textContent = state.highScore;
   finalRpm.textContent = state.peakRpm;
 
-  if (state.endReason === 'TIMEOUT') {
+  if (state.endReason === 'VICTORY') {
+    gameoverEyebrow.textContent = 'ALL ORES SEPARATED';
+    gameoverTitle.textContent = 'LABORATORY COMPLETE';
+  } else if (state.endReason === 'TIMEOUT') {
     gameoverEyebrow.textContent = '3:00 CYCLE COMPLETE';
     gameoverTitle.textContent = 'TIME EXPIRED';
   } else {
@@ -230,20 +234,25 @@ function loop(now) {
     state.remainingTime = Math.max(0, state.remainingTime - dt);
     const containmentLost = centrifuge.update(dt, input, state, width, height);
     const timedOut = state.remainingTime <= 0;
+    const allOresSeparated = centrifuge.oresRemaining <= 0;
 
     hudScore.textContent = Math.floor(state.score);
     hudTimer.textContent = formatTime(state.remainingTime);
     hudTimer.classList.toggle('timer-warning', state.remainingTime <= 30);
+    hudOres.textContent = centrifuge.oresRemaining;
     hudRpm.textContent = Math.round(centrifuge.rpm);
     hudMultiplier.textContent = `${state.multiplier.toFixed(1)}x`;
     barStability.style.width = `${Math.max(0, state.stability)}%`;
     barStress.style.width = `${Math.min(100, state.stress)}%`;
 
-    if (timedOut || containmentLost) {
-      if (timedOut) {
-        state.endReason = 'TIMEOUT';
+    if (allOresSeparated || timedOut || containmentLost) {
+      if (allOresSeparated) {
+        state.endReason = 'VICTORY';
         state.unlockNextLevel(selectedLevel);
         sound.playDeflect();
+      } else if (timedOut) {
+        state.endReason = 'TIMEOUT';
+        sound.playImpact();
       } else {
         state.endReason = 'CONTAINMENT_LOST';
         sound.playImpact();
