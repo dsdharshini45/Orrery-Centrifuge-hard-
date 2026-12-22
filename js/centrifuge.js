@@ -28,6 +28,8 @@ export class OrreryCentrifuge {
     this.stallRpm = 42;
 
     this.debris = [];
+    this.ripples = [];
+    this.feedbacks = [];
     this.mixedCores = this._createMixedCores(12);
     this.oresRemaining = this.mixedCores.length;
     this.launchTimer = 2.2;
@@ -72,9 +74,16 @@ export class OrreryCentrifuge {
     this.rpm = (this.omega * 60) / TWO_PI;
     state.recordRpm(this.rpm);
 
-    // Phase shift control for outer shield alignment
+    // Smooth phase shift control (keyboard A/D/Left/Right + mouse pointer steering)
     const phaseDir = input.getPhaseShift();
-    this.phaseOffset += phaseDir * 2.8 * dt;
+    if (phaseDir !== 0) {
+      this.phaseOffset += phaseDir * 3.2 * dt;
+    } else if (input.pointerX !== 0 || input.pointerY !== 0) {
+      const targetAngle = Math.atan2(input.pointerY - cy, input.pointerX - cx) - this.angle;
+      let diff = ((targetAngle - this.phaseOffset + Math.PI) % TWO_PI) - Math.PI;
+      if (diff < -Math.PI) diff += TWO_PI;
+      this.phaseOffset += diff * Math.min(1, 6.5 * dt);
+    }
 
     // Advance rotations
     this.angle = (this.angle + this.omega * dt) % TWO_PI;
@@ -165,19 +174,25 @@ export class OrreryCentrifuge {
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
 
-      // Outgoing mixed ore reaching outer collector rings
-      if (d.isOre && d.dist >= shieldRadius) {
+      // Outgoing mixed ore reaching outer collector rings (accurate radial collision)
+      if (d.isOre && d.dist >= shieldRadius - 6) {
         const collectorIndex = this._getCollectorAtAngle(d.theta, shieldAngle);
         const targetType = ORE_TYPES[collectorIndex];
         if (targetType && targetType.id === d.oreType.id) {
           state.addScore(100);
           state.stability = Math.min(100, state.stability + 5);
           this.oresRemaining = Math.max(0, this.oresRemaining - 1);
-          this.particles.burst(dx, dy, 12, 160, d.oreType.color, 2.8, 0.45);
+          this.particles.burst(dx, dy, 14, 170, d.oreType.color, 3.0, 0.5);
+          this.ripples.push({ x: dx, y: dy, r: 6, maxR: 38, color: d.oreType.color, life: 0.4, maxLife: 0.4 });
+          this.feedbacks.push({ x: dx, y: dy - 10, text: 'CORRECT +100', color: '#4de2d1', life: 0.85, maxLife: 0.85 });
+          this.lastEvent = 'CORRECT';
         } else {
           state.stability = Math.max(0, state.stability - 8);
           this.mixedCores.unshift({ type: d.oreType, angle: d.theta, radiusFactor: 0.16 });
-          this.particles.burst(dx, dy, 8, 120, '#ff5c6c', 2.4, 0.35);
+          this.particles.burst(dx, dy, 10, 130, '#ff5c6c', 2.6, 0.4);
+          this.ripples.push({ x: dx, y: dy, r: 6, maxR: 34, color: '#ff5c6c', life: 0.35, maxLife: 0.35 });
+          this.feedbacks.push({ x: dx, y: dy - 10, text: 'INCORRECT!', color: '#ff5c6c', life: 0.85, maxLife: 0.85 });
+          this.lastEvent = 'INCORRECT';
         }
         this.debris.splice(i, 1);
         continue;
@@ -206,6 +221,20 @@ export class OrreryCentrifuge {
     }
 
     this.particles.update(dt);
+
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.life -= dt;
+      rp.r += (rp.maxR - rp.r) * 7 * dt;
+      if (rp.life <= 0) this.ripples.splice(i, 1);
+    }
+
+    for (let i = this.feedbacks.length - 1; i >= 0; i--) {
+      const fb = this.feedbacks[i];
+      fb.life -= dt;
+      fb.y -= 28 * dt;
+      if (fb.life <= 0) this.feedbacks.splice(i, 1);
+    }
 
     return state.stability <= 0 || state.stress >= 100;
   }
@@ -387,5 +416,25 @@ export class OrreryCentrifuge {
     }
 
     this.particles.render(ctx);
+
+    // Collection ripple animations
+    for (const rp of this.ripples) {
+      ctx.globalAlpha = Math.max(0, rp.life / rp.maxLife);
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, TWO_PI);
+      ctx.stroke();
+    }
+
+    // Clear CORRECT / INCORRECT floating feedback
+    ctx.font = 'bold 13px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    for (const fb of this.feedbacks) {
+      ctx.globalAlpha = Math.max(0, fb.life / fb.maxLife);
+      ctx.fillStyle = fb.color;
+      ctx.fillText(fb.text, fb.x, fb.y);
+    }
+    ctx.globalAlpha = 1;
   }
 }

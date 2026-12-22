@@ -233,6 +233,13 @@ function loop(now) {
     state.elapsed += dt;
     state.remainingTime = Math.max(0, state.remainingTime - dt);
     const containmentLost = centrifuge.update(dt, input, state, width, height);
+    if (centrifuge.lastEvent === 'CORRECT') {
+      sound.playDeflect();
+      centrifuge.lastEvent = null;
+    } else if (centrifuge.lastEvent === 'INCORRECT') {
+      sound.playImpact();
+      centrifuge.lastEvent = null;
+    }
     const timedOut = state.remainingTime <= 0;
     const allOresSeparated = centrifuge.oresRemaining <= 0;
 
