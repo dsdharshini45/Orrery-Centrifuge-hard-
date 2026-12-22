@@ -45,7 +45,11 @@ export class OrreryCentrifuge {
     this.tideDirection = 1; // +1 = FLOOD (CW), -1 = EBB (CCW)
     this.tideCurrent = 1; // smoothly interpolated current
     this.tideTimer = 18;
-    this.mixedCores = this._createMixedCores(levelIndex >= 2 ? 18 : levelIndex >= 1 ? 16 : 12);
+    this.armDirection = 1;
+    this.armReversalTimer = 12;
+    this.mixedCores = this._createMixedCores(
+      levelIndex >= 3 ? 20 : levelIndex >= 2 ? 18 : levelIndex >= 1 ? 16 : 12
+    );
     this.oresCollected = 0;
     this.oresRemaining = this.mixedCores.length;
     this.launchTimer = 2.0;
@@ -335,9 +339,13 @@ export class OrreryCentrifuge {
     const cy = height * 0.5 + (Math.random() - 0.5) * this.shake;
     const baseRadius = Math.min(width, height) * 0.34;
 
-    // Background radial glow (Level 3: abyssal tidal chamber, Level 2: emerald-indigo, Level 1: deep brass)
+    // Background radial glow (Level 4: crimson-gold Eclipse, Level 3: abyssal tidal, Level 2: emerald-indigo, Level 1: deep brass)
     const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseRadius * 1.9);
-    if (this.levelIndex >= 2) {
+    if (this.levelIndex >= 3) {
+      bgGrad.addColorStop(0, 'rgba(82, 26, 36, 0.45)');
+      bgGrad.addColorStop(0.6, 'rgba(28, 14, 24, 0.3)');
+      bgGrad.addColorStop(1, 'rgba(6, 7, 12, 0)');
+    } else if (this.levelIndex >= 2) {
       bgGrad.addColorStop(0, 'rgba(42, 24, 72, 0.44)');
       bgGrad.addColorStop(0.6, 'rgba(14, 24, 42, 0.3)');
       bgGrad.addColorStop(1, 'rgba(6, 7, 12, 0)');
@@ -436,7 +444,20 @@ export class OrreryCentrifuge {
       drawDualLane(innerLaneRadius, innerShieldAngle, LEVEL2_INNER_ORES, 3, -14);
       drawDualLane(shieldRadius, shieldAngle, LEVEL2_OUTER_ORES, 4, 16);
 
-      // Clear alignment reticle ticks for both lanes
+      // Level 4+: Moving eclipse obstacles & dual-planetary arm indicator
+      if (this.levelIndex >= 3) {
+        ctx.save();
+        ctx.rotate(-this.ringAngles[0] * 1.4);
+        for (let m = 0; m < 4; m++) {
+          const ma = (TWO_PI * m) / 4;
+          const mr = baseRadius * 0.72;
+          ctx.fillStyle = '#ff5c6c';
+          ctx.beginPath();
+          ctx.arc(Math.cos(ma) * mr, Math.sin(ma) * mr, 5, 0, TWO_PI);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
       const drawReticle = (r, ang, color) => {
         ctx.save();
         ctx.rotate(ang);
@@ -584,6 +605,20 @@ export class OrreryCentrifuge {
           ? `FLOOD TIDE ↻ (CW) • ${Math.ceil(this.tideTimer)}s`
           : `EBB TIDE ↺ (CCW) • ${Math.ceil(this.tideTimer)}s`;
       ctx.fillText(tideLabel, cx, height - 24);
+      ctx.restore();
+    }
+
+    // Level 4+: Planetary Arm Reversal Indicator
+    if (this.levelIndex >= 3) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = this.armReversalTimer <= 3 ? '#ff5c6c' : '#f7d98b';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      const armLabel =
+        this.armDirection > 0
+          ? `PLANETARY ARM ↻ • REV IN ${Math.ceil(this.armReversalTimer)}s`
+          : `PLANETARY ARM ↺ • REV IN ${Math.ceil(this.armReversalTimer)}s`;
+      ctx.fillText(armLabel, cx, height - 64);
       ctx.restore();
     }
 

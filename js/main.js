@@ -90,7 +90,12 @@ function syncUI() {
   overlayPause.classList.toggle('hidden', s !== GameStates.PAUSED);
   overlayGameOver.classList.toggle('hidden', s !== GameStates.GAME_OVER);
   hud.classList.toggle('hidden', s !== GameStates.PLAYING);
-  tutorialBanner.classList.toggle('hidden', !(s === GameStates.PLAYING && selectedLevel === 0));
+  tutorialBanner.classList.toggle('hidden', !(s === GameStates.PLAYING && (selectedLevel === 0 || selectedLevel === 3)));
+  if (selectedLevel === 3) {
+    tutorialBanner.textContent = 'Level 4: Planetary arms reverse every 12s • Avoid crimson eclipse nodes • Align Q/E (Inner) & A/D or Mouse (Outer)';
+  } else {
+    tutorialBanner.innerHTML = 'Hold <kbd>SPACE</kbd> or <kbd>Click</kbd> to spin up &bull; Move <kbd>Mouse</kbd> or press <kbd>A</kbd>/<kbd>D</kbd> to align outer collector rings with matching ores';
+  }
 
   menuHighScore.textContent = state.highScore;
   finalScore.textContent = Math.floor(state.score);
