@@ -43,6 +43,7 @@ export class OrreryCentrifuge {
     this.ripples = [];
     this.feedbacks = [];
     this.tideDirection = 1; // +1 = FLOOD (CW), -1 = EBB (CCW)
+    this.tideCurrent = 1; // smoothly interpolated current
     this.tideTimer = 18;
     this.mixedCores = this._createMixedCores(levelIndex >= 2 ? 18 : levelIndex >= 1 ? 16 : 12);
     this.oresCollected = 0;
@@ -98,14 +99,15 @@ export class OrreryCentrifuge {
       this.omega -= this.omega * drag * dt;
     }
 
-    // Level 3+: Ebb & Flood Tide Currents influence centrifuge rotation
+    // Level 3+: Smooth Ebb & Flood Tide Cycles influence centrifuge rotation
     if (this.levelIndex >= 2) {
       this.tideTimer -= dt;
       if (this.tideTimer <= 0) {
         this.tideDirection *= -1;
         this.tideTimer = 18;
       }
-      this.omega += this.tideDirection * 1.45 * dt;
+      this.tideCurrent += (this.tideDirection - this.tideCurrent) * 2.5 * dt;
+      this.omega += this.tideCurrent * 1.45 * dt;
     }
 
     this.omega = Math.max(0, Math.min(this.omega, 25));
@@ -215,7 +217,7 @@ export class OrreryCentrifuge {
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
       d.dist -= d.speed * dt;
-      const tideDrift = this.levelIndex >= 2 ? this.tideDirection * 0.55 : 0;
+      const tideDrift = this.levelIndex >= 2 ? this.tideCurrent * 0.55 : 0;
       d.theta += (d.angularSpeed + tideDrift) * dt;
 
       const dx = cx + Math.cos(d.theta) * d.dist;
@@ -550,13 +552,18 @@ export class OrreryCentrifuge {
       ctx.fill();
     }
 
-    // Level 3+: Animated Ebb / Flood Tide Currents & Indicator
+    // Level 3+: Animated Ebb / Flood Tide Currents, Warning & Timing Indicator
     if (this.levelIndex >= 2) {
+      const shiftingSoon = this.tideTimer <= 4.0;
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(this.pulsePhase * 0.35 * this.tideDirection);
-      ctx.strokeStyle = this.tideDirection > 0 ? 'rgba(77, 226, 209, 0.25)' : 'rgba(255, 138, 92, 0.25)';
-      ctx.lineWidth = 3;
+      ctx.rotate(this.pulsePhase * 0.35 * this.tideCurrent);
+      ctx.strokeStyle = shiftingSoon
+        ? 'rgba(255, 92, 108, 0.55)'
+        : this.tideCurrent > 0
+          ? 'rgba(77, 226, 209, 0.28)'
+          : 'rgba(255, 138, 92, 0.28)';
+      ctx.lineWidth = shiftingSoon ? 4 : 3;
       ctx.setLineDash([18, 22]);
       ctx.beginPath();
       ctx.arc(0, 0, baseRadius * 1.06, 0, TWO_PI);
@@ -564,11 +571,19 @@ export class OrreryCentrifuge {
       ctx.restore();
 
       ctx.save();
-      ctx.fillStyle = this.tideDirection > 0 ? '#4de2d1' : '#ff8a5c';
-      ctx.font = 'bold 12px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      const tideLabel = this.tideDirection > 0 ? 'FLOOD TIDE ↻ (CW)' : 'EBB TIDE ↺ (CCW)';
-      ctx.fillText(tideLabel, cx, height - 26);
+      if (shiftingSoon) {
+        ctx.fillStyle = '#ff5c6c';
+        ctx.font = 'bold 12px "Segoe UI", sans-serif';
+        ctx.fillText(`⚠ TIDE SHIFT IN ${this.tideTimer.toFixed(1)}s`, cx, height - 44);
+      }
+      ctx.fillStyle = this.tideCurrent > 0 ? '#4de2d1' : '#ff8a5c';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      const tideLabel =
+        this.tideCurrent > 0
+          ? `FLOOD TIDE ↻ (CW) • ${Math.ceil(this.tideTimer)}s`
+          : `EBB TIDE ↺ (CCW) • ${Math.ceil(this.tideTimer)}s`;
+      ctx.fillText(tideLabel, cx, height - 24);
       ctx.restore();
     }
 
