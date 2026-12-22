@@ -57,6 +57,11 @@
       <button id="btn-pause" class="hud-btn" title="Pause (P / Esc)">II</button>
     </header>
 
+    <!-- Level 1 Tutorial Guidance -->
+    <div id="tutorial-banner" class="tutorial-banner hidden">
+      Hold <kbd>SPACE</kbd> or <kbd>Click</kbd> to spin up &bull; Move <kbd>Mouse</kbd> or press <kbd>A</kbd>/<kbd>D</kbd> to align outer collector rings with matching ores
+    </div>
+
     <!-- Front Page / Menu Overlay -->
     <section id="overlay-menu" class="overlay front-page">
       <nav class="top-menubar" aria-label="Main Menu Bar">
@@ -281,7 +286,8 @@
           </div>
         </div>
         <div class="btn-row">
-          <button id="btn-restart" class="primary-btn">RECALIBRATE &amp; RETRY</button>
+          <button id="btn-next-level" class="primary-btn hidden">NEXT LEVEL</button>
+          <button id="btn-restart" class="primary-btn">RETRY LEVEL</button>
           <button id="btn-menu-gameover" class="secondary-btn">MAIN MENU</button>
         </div>
       </div>

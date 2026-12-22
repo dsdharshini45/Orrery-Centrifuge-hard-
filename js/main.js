@@ -38,6 +38,8 @@ const finalHighScore = document.getElementById('final-highscore');
 const finalRpm = document.getElementById('final-rpm');
 const gameoverEyebrow = document.getElementById('gameover-eyebrow');
 const gameoverTitle = document.getElementById('gameover-title');
+const btnNextLevel = document.getElementById('btn-next-level');
+const tutorialBanner = document.getElementById('tutorial-banner');
 
 const btnSound = document.getElementById('btn-sound');
 const navSound = document.getElementById('nav-sound');
@@ -88,6 +90,7 @@ function syncUI() {
   overlayPause.classList.toggle('hidden', s !== GameStates.PAUSED);
   overlayGameOver.classList.toggle('hidden', s !== GameStates.GAME_OVER);
   hud.classList.toggle('hidden', s !== GameStates.PLAYING);
+  tutorialBanner.classList.toggle('hidden', !(s === GameStates.PLAYING && selectedLevel === 0));
 
   menuHighScore.textContent = state.highScore;
   finalScore.textContent = Math.floor(state.score);
@@ -97,12 +100,15 @@ function syncUI() {
   if (state.endReason === 'VICTORY') {
     gameoverEyebrow.textContent = 'ALL ORES SEPARATED';
     gameoverTitle.textContent = 'LABORATORY COMPLETE';
+    btnNextLevel.classList.toggle('hidden', selectedLevel >= LEVELS.length - 1);
   } else if (state.endReason === 'TIMEOUT') {
     gameoverEyebrow.textContent = '3:00 CYCLE COMPLETE';
     gameoverTitle.textContent = 'TIME EXPIRED';
+    btnNextLevel.classList.add('hidden');
   } else {
     gameoverEyebrow.textContent = 'CORE CONTAINMENT LOST';
     gameoverTitle.textContent = 'CENTRIFUGE HALTED';
+    btnNextLevel.classList.add('hidden');
   }
 
   syncLevelCards();
@@ -207,6 +213,13 @@ document.getElementById('btn-exit-return').addEventListener('click', () => {
 document.getElementById('btn-resume').addEventListener('click', togglePause);
 document.getElementById('btn-pause').addEventListener('click', togglePause);
 document.getElementById('btn-restart').addEventListener('click', startGame);
+btnNextLevel.addEventListener('click', () => {
+  if (selectedLevel < LEVELS.length - 1) {
+    selectedLevel += 1;
+    applyLevelSettings();
+    startGame();
+  }
+});
 document.getElementById('btn-restart-pause').addEventListener('click', startGame);
 document.getElementById('btn-menu-pause').addEventListener('click', goToMenu);
 document.getElementById('btn-menu-gameover').addEventListener('click', goToMenu);
