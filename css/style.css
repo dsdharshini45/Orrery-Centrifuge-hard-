@@ -1,6 +1,6 @@
 :root {
-  --bg-deep: #06070c;
-  --bg-panel: rgba(13, 15, 22, 0.86);
+  --bg-deep: #050c1d;
+  --bg-panel: rgba(9, 18, 38, 0.9);
   --gold-dark: #8c6520;
   --brass: #d4a853;
   --brass-bright: #f7d98b;
@@ -24,7 +24,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #15120c 0%, var(--bg-deep) 70%);
+  background: radial-gradient(circle at 50% 45%, #0c1c3a 0%, var(--bg-deep) 72%);
   color: var(--text-main);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }

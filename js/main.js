@@ -15,6 +15,7 @@ const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 
 const hud = document.getElementById('hud');
+const hudLevel = document.getElementById('hud-level');
 const hudScore = document.getElementById('hud-score');
 const hudTimer = document.getElementById('hud-timer');
 const hudCollected = document.getElementById('hud-collected');
@@ -265,6 +266,7 @@ function loop(now) {
     const timedOut = state.remainingTime <= 0;
     const allOresSeparated = centrifuge.oresRemaining <= 0;
 
+    hudLevel.textContent = selectedLevel + 1;
     hudScore.textContent = Math.floor(state.score);
     hudTimer.textContent = formatTime(state.remainingTime);
     hudTimer.classList.toggle('timer-warning', state.remainingTime <= 30);
