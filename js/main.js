@@ -19,10 +19,6 @@ const hudScore = document.getElementById('hud-score');
 const hudTimer = document.getElementById('hud-timer');
 const hudCollected = document.getElementById('hud-collected');
 const hudOres = document.getElementById('hud-ores');
-const hudRpm = document.getElementById('hud-rpm');
-const hudMultiplier = document.getElementById('hud-multiplier');
-const barStability = document.getElementById('bar-stability');
-const barStress = document.getElementById('bar-stress');
 
 const overlayMenu = document.getElementById('overlay-menu');
 const overlayLevels = document.getElementById('overlay-levels');
@@ -94,7 +90,7 @@ function syncUI() {
   if (selectedLevel === 3) {
     tutorialBanner.textContent = 'Level 4: Planetary arms reverse every 12s • Avoid crimson eclipse nodes • Align Q/E (Inner) & A/D or Mouse (Outer)';
   } else {
-    tutorialBanner.innerHTML = 'Hold <kbd>SPACE</kbd> or <kbd>Click</kbd> to spin up &bull; Move <kbd>Mouse</kbd> or press <kbd>A</kbd>/<kbd>D</kbd> to align outer collector rings with matching ores';
+    tutorialBanner.innerHTML = 'Use <kbd>A</kbd>/<kbd>D</kbd>, <kbd>←</kbd>/<kbd>→</kbd>, or <kbd>Mouse</kbd> to rotate the collector rings and catch each matching ore';
   }
 
   menuHighScore.textContent = state.highScore;
@@ -274,10 +270,6 @@ function loop(now) {
     hudTimer.classList.toggle('timer-warning', state.remainingTime <= 30);
     hudCollected.textContent = centrifuge.oresCollected;
     hudOres.textContent = centrifuge.oresRemaining;
-    hudRpm.textContent = Math.round(centrifuge.rpm);
-    hudMultiplier.textContent = `${state.multiplier.toFixed(1)}x`;
-    barStability.style.width = `${Math.max(0, state.stability)}%`;
-    barStress.style.width = `${Math.min(100, state.stress)}%`;
 
     if (allOresSeparated || timedOut || containmentLost) {
       if (allOresSeparated) {

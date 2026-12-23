@@ -90,20 +90,8 @@ export class OrreryCentrifuge {
     const cy = height * 0.5;
     const baseRadius = Math.min(width, height) * 0.34;
 
-    // Spin-driven physics (tuned for smooth, forgiving control)
-    const spinTorque = 7.5;
-    const brakeTorque = 10.5;
-    const drag = 0.25;
-
-    if (input.isSpinningUp()) {
-      this.omega += spinTorque * dt;
-    } else if (input.isBraking()) {
-      this.omega -= brakeTorque * dt;
-    } else {
-      this.omega -= this.omega * drag * dt;
-    }
-
-    // Level 3+: Smooth Ebb & Flood Tide Cycles influence centrifuge rotation
+    // Steady, beginner-friendly automatic centrifuge rotation
+    this.omega = 1.6;
     if (this.levelIndex >= 2) {
       this.tideTimer -= dt;
       if (this.tideTimer <= 0) {
@@ -111,7 +99,6 @@ export class OrreryCentrifuge {
         this.tideTimer = 18;
       }
       this.tideCurrent += (this.tideDirection - this.tideCurrent) * 2.5 * dt;
-      this.omega += this.tideCurrent * 1.45 * dt;
     }
 
     // Level 4+: Retrograde Planetary Arm Reversal
@@ -123,11 +110,9 @@ export class OrreryCentrifuge {
       }
     }
 
-    this.omega = Math.max(0, Math.min(this.omega, 25));
     this.rpm = (this.omega * 60) / TWO_PI;
-    state.recordRpm(this.rpm);
 
-    // Smooth phase shift control (keyboard A/D/Left/Right + mouse pointer steering)
+    // Simple collector ring rotation (A/D, Left/Right, or Mouse)
     const phaseDir = input.getPhaseShift();
     if (phaseDir !== 0) {
       this.phaseOffset += phaseDir * 3.2 * dt;
@@ -144,24 +129,24 @@ export class OrreryCentrifuge {
       this.innerPhaseOffset += innerDir * 3.4 * dt;
     }
     this.angle = (this.angle + this.omega * dt) % TWO_PI;
-    this.epicycleAngle = (this.epicycleAngle + this.omega * 1.65 * dt) % TWO_PI;
+    this.epicycleAngle = (this.epicycleAngle + this.omega * 1.65 * (this.levelIndex >= 3 ? this.armDirection : 1) * dt) % TWO_PI;
     this.ringAngles[0] = (this.ringAngles[0] + this.omega * 0.65 * dt) % TWO_PI;
     this.ringAngles[1] = (this.ringAngles[1] - this.omega * 0.45 * dt) % TWO_PI;
     this.ringAngles[2] = (this.ringAngles[2] + this.omega * 0.25 * dt) % TWO_PI;
-    this.pulsePhase += dt * (2 + this.omega * 0.3);
+    this.pulsePhase += dt * 2.5;
 
-    // Launch mixed cores outward from the epicycle arm when spinning
+    // Launch mixed cores outward from the epicycle arm
     this.launchTimer -= dt;
-    if (this.launchTimer <= 0 && this.mixedCores.length > 0 && this.rpm >= this.stallRpm) {
+    if (this.launchTimer <= 0 && this.mixedCores.length > 0) {
       const progress = this.oresCollected / Math.max(1, this.oresCollected + this.oresRemaining);
-      this.launchTimer = Math.max(0.95, 2.8 - this.rpm * 0.01 - progress * 0.55);
+      this.launchTimer = Math.max(1.3, 2.4 - progress * 0.5);
       const core = this.mixedCores.pop();
       const launchAngle = this.angle + this.epicycleAngle * 0.35;
       this.debris.push({
         theta: launchAngle,
         dist: baseRadius * 0.28,
-        speed: -(48 + this.omega * 3.5 + progress * 14), // gentle outward speed for beginners
-        angularSpeed: core.lane === 0 ? -0.32 : 0.22,
+        speed: -(52 + progress * 14),
+        angularSpeed: core.lane === 0 ? -0.25 : 0.18,
         radius: 7,
         oreType: core.type,
         lane: core.lane,
@@ -338,7 +323,7 @@ export class OrreryCentrifuge {
       if (fb.life <= 0) this.feedbacks.splice(i, 1);
     }
 
-    return state.stability <= 0 || state.stress >= 100;
+    return false;
   }
 
   _spawnDebris(cx, cy, spawnDist) {
