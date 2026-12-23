@@ -16,6 +16,8 @@ const LEVEL2_INNER_ORES = [
 const LEVEL2_OUTER_ORES = [
   { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
   { id: 'COBALT', label: 'COBALT', color: '#7aa7ff' },
+  { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
+  { id: 'AETHER', label: 'AETHER', color: '#4de2d1' },
 ];
 
 export class OrreryCentrifuge {
