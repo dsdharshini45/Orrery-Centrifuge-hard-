@@ -47,9 +47,8 @@ export class OrreryCentrifuge {
     this.tideTimer = 18;
     this.armDirection = 1;
     this.armReversalTimer = 12;
-    this.mixedCores = this._createMixedCores(
-      levelIndex >= 4 ? 24 : levelIndex >= 3 ? 20 : levelIndex >= 2 ? 18 : levelIndex >= 1 ? 16 : 12
-    );
+    const oreCounts = [10, 12, 16, 18, 20];
+    this.mixedCores = this._createMixedCores(oreCounts[levelIndex] || 10);
     this.oresCollected = 0;
     this.oresRemaining = this.mixedCores.length;
     this.launchTimer = 2.0;
@@ -139,14 +138,16 @@ export class OrreryCentrifuge {
     this.launchTimer -= dt;
     if (this.launchTimer <= 0 && this.mixedCores.length > 0) {
       const progress = this.oresCollected / Math.max(1, this.oresCollected + this.oresRemaining);
-      this.launchTimer = Math.max(1.3, 2.4 - progress * 0.5);
+      const levelSpeeds = [42, 50, 52, 56, 64];
+      const baseSpeed = levelSpeeds[this.levelIndex] || 42;
+      this.launchTimer = Math.max(1.25, 2.5 - this.levelIndex * 0.12 - progress * 0.35);
       const core = this.mixedCores.pop();
       const launchAngle = this.angle + this.epicycleAngle * 0.35;
       this.debris.push({
         theta: launchAngle,
         dist: baseRadius * 0.28,
-        speed: -(52 + progress * 14),
-        angularSpeed: core.lane === 0 ? -0.25 : 0.18,
+        speed: -(baseSpeed + progress * 10),
+        angularSpeed: core.lane === 0 ? -0.2 : 0.15,
         radius: 7,
         oreType: core.type,
         lane: core.lane,
@@ -221,11 +222,12 @@ export class OrreryCentrifuge {
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
 
-      // Level 4+: Advanced collision detection with orbiting crimson eclipse obstacles
+      // Level 4+: Collision detection with orbiting crimson eclipse obstacles (2 in Lv4, 3 in Lv5)
       if (this.levelIndex >= 3 && d.isOre && Math.abs(d.dist - baseRadius * 0.72) < 10) {
+        const obsCount = this.levelIndex >= 4 ? 3 : 2;
         let hitObstacle = false;
-        for (let m = 0; m < 4; m++) {
-          const ma = -this.ringAngles[0] * 1.4 + (TWO_PI * m) / 4;
+        for (let m = 0; m < obsCount; m++) {
+          const ma = -this.ringAngles[0] * 1.1 + (TWO_PI * m) / obsCount;
           let diff = ((d.theta - ma + Math.PI) % TWO_PI) - Math.PI;
           if (diff < -Math.PI) diff += TWO_PI;
           if (Math.abs(diff) < 0.14) {
@@ -467,12 +469,13 @@ export class OrreryCentrifuge {
       drawDualLane(innerLaneRadius, innerShieldAngle, LEVEL2_INNER_ORES, 3, -14);
       drawDualLane(shieldRadius, shieldAngle, LEVEL2_OUTER_ORES, 4, 16);
 
-      // Level 4+: Moving eclipse obstacles & dual-planetary arm indicator
+      // Level 4+: Moving eclipse obstacles (2 in Lv4, 3 in Lv5)
       if (this.levelIndex >= 3) {
+        const obsCount = this.levelIndex >= 4 ? 3 : 2;
         ctx.save();
-        ctx.rotate(-this.ringAngles[0] * 1.4);
-        for (let m = 0; m < 4; m++) {
-          const ma = (TWO_PI * m) / 4;
+        ctx.rotate(-this.ringAngles[0] * 1.1);
+        for (let m = 0; m < obsCount; m++) {
+          const ma = (TWO_PI * m) / obsCount;
           const mr = baseRadius * 0.72;
           ctx.fillStyle = '#ff5c6c';
           ctx.beginPath();
@@ -594,11 +597,12 @@ export class OrreryCentrifuge {
       const dx = cx + Math.cos(d.theta) * d.dist;
       const dy = cy + Math.sin(d.theta) * d.dist;
 
-      // Level 4+: Advanced collision detection with orbiting crimson eclipse obstacles
+      // Level 4+: Collision detection with orbiting crimson eclipse obstacles (2 in Lv4, 3 in Lv5)
       if (this.levelIndex >= 3 && d.isOre && Math.abs(d.dist - baseRadius * 0.72) < 10) {
+        const obsCount = this.levelIndex >= 4 ? 3 : 2;
         let hitObstacle = false;
-        for (let m = 0; m < 4; m++) {
-          const ma = -this.ringAngles[0] * 1.4 + (TWO_PI * m) / 4;
+        for (let m = 0; m < obsCount; m++) {
+          const ma = -this.ringAngles[0] * 1.1 + (TWO_PI * m) / obsCount;
           let diff = ((d.theta - ma + Math.PI) % TWO_PI) - Math.PI;
           if (diff < -Math.PI) diff += TWO_PI;
           if (Math.abs(diff) < 0.14) {
