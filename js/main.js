@@ -36,6 +36,7 @@ const finalRpm = document.getElementById('final-rpm');
 const gameoverEyebrow = document.getElementById('gameover-eyebrow');
 const gameoverTitle = document.getElementById('gameover-title');
 const btnNextLevel = document.getElementById('btn-next-level');
+const btnContinueTime = document.getElementById('btn-continue-time');
 const tutorialBanner = document.getElementById('tutorial-banner');
 
 const btnSound = document.getElementById('btn-sound');
@@ -108,14 +109,17 @@ function syncUI() {
       gameoverTitle.textContent = 'LABORATORY COMPLETE';
     }
     btnNextLevel.classList.toggle('hidden', selectedLevel >= LEVELS.length - 1);
+    btnContinueTime.classList.add('hidden');
   } else if (state.endReason === 'TIMEOUT') {
     gameoverEyebrow.textContent = '5:00 CYCLE COMPLETE';
     gameoverTitle.textContent = 'TIME EXPIRED';
     btnNextLevel.classList.add('hidden');
+    btnContinueTime.classList.remove('hidden');
   } else {
     gameoverEyebrow.textContent = 'CORE CONTAINMENT LOST';
     gameoverTitle.textContent = 'CENTRIFUGE HALTED';
     btnNextLevel.classList.add('hidden');
+    btnContinueTime.classList.add('hidden');
   }
 
   syncLevelCards();
@@ -221,6 +225,13 @@ document.getElementById('btn-exit-return').addEventListener('click', () => {
 document.getElementById('btn-resume').addEventListener('click', togglePause);
 document.getElementById('btn-pause').addEventListener('click', togglePause);
 document.getElementById('btn-restart').addEventListener('click', startGame);
+btnContinueTime.addEventListener('click', () => {
+  sound.playClick();
+  state.remainingTime = 120;
+  state.setState(GameStates.PLAYING);
+  lastTime = performance.now();
+  syncUI();
+});
 btnNextLevel.addEventListener('click', () => {
   if (selectedLevel < LEVELS.length - 1) {
     selectedLevel += 1;
