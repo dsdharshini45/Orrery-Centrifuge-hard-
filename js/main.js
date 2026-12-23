@@ -109,7 +109,7 @@ function syncUI() {
     }
     btnNextLevel.classList.toggle('hidden', selectedLevel >= LEVELS.length - 1);
   } else if (state.endReason === 'TIMEOUT') {
-    gameoverEyebrow.textContent = '3:00 CYCLE COMPLETE';
+    gameoverEyebrow.textContent = '5:00 CYCLE COMPLETE';
     gameoverTitle.textContent = 'TIME EXPIRED';
     btnNextLevel.classList.add('hidden');
   } else {
