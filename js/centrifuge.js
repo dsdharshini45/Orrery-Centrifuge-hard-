@@ -136,7 +136,7 @@ export class OrreryCentrifuge {
     if (phaseDir !== 0) {
       this.phaseOffset += phaseDir * 3.2 * dt;
     } else if (input.pointerX !== 0 || input.pointerY !== 0) {
-      const targetAngle = Math.atan2(input.pointerY - cy, input.pointerX - cx) - this.angle;
+      const targetAngle = Math.atan2(input.pointerY - cy, input.pointerX - cx);
       let diff = ((targetAngle - this.phaseOffset + Math.PI) % TWO_PI) - Math.PI;
       if (diff < -Math.PI) diff += TWO_PI;
       this.phaseOffset += diff * Math.min(1, 6.5 * dt);
@@ -230,8 +230,8 @@ export class OrreryCentrifuge {
     const innerLaneRadius = baseRadius * 0.56;
     const shieldRadius = baseRadius * 0.88;
     const coreRadius = baseRadius * 0.24;
-    const shieldAngle = this.angle + this.phaseOffset;
-    const innerShieldAngle = -this.angle * 0.75 + this.innerPhaseOffset;
+    const shieldAngle = this.phaseOffset;
+    const innerShieldAngle = this.innerPhaseOffset;
 
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
@@ -442,8 +442,8 @@ export class OrreryCentrifuge {
     // Clearly marked collector rings
     const innerLaneRadius = baseRadius * 0.56;
     const shieldRadius = baseRadius * 0.88;
-    const shieldAngle = this.angle + this.phaseOffset;
-    const innerShieldAngle = -this.angle * 0.75 + this.innerPhaseOffset;
+    const shieldAngle = this.phaseOffset;
+    const innerShieldAngle = this.innerPhaseOffset;
 
     if (this.levelIndex >= 1) {
       // Split-lane brass baffle obstacles between inner and outer lanes
