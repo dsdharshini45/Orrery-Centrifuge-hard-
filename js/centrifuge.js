@@ -2,18 +2,28 @@ import { ParticleSystem } from './particles.js';
 
 const TWO_PI = Math.PI * 2;
 
-const ORE_TYPES = [
-  { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
-  { id: 'AETHER', label: 'AETHER', color: '#4de2d1' },
+const LEVEL1_ORES = [
   { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
+  { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
 ];
 
 const LEVEL2_INNER_ORES = [
+  { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
+  { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
+];
+
+const LEVEL2_OUTER_ORES = [
+  { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
+  { id: 'COBALT', label: 'COBALT', color: '#7aa7ff' },
+  { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
+];
+
+const LEVEL3_PLUS_INNER_ORES = [
   { id: 'AETHER', label: 'AETHER', color: '#4de2d1' },
   { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
 ];
 
-const LEVEL2_OUTER_ORES = [
+const LEVEL3_PLUS_OUTER_ORES = [
   { id: 'GOLD', label: 'GOLD', color: '#f7d98b' },
   { id: 'COBALT', label: 'COBALT', color: '#7aa7ff' },
   { id: 'COPPER', label: 'COPPER', color: '#ff8a5c' },
@@ -60,12 +70,20 @@ export class OrreryCentrifuge {
     this.particles.clear();
   }
 
+  _getLanePool(lane) {
+    if (this.levelIndex === 0) return LEVEL1_ORES;
+    if (this.levelIndex === 1) {
+      return lane === 0 ? LEVEL2_INNER_ORES : LEVEL2_OUTER_ORES;
+    }
+    return lane === 0 ? LEVEL3_PLUS_INNER_ORES : LEVEL3_PLUS_OUTER_ORES;
+  }
+
   _createMixedCores(count) {
     const cores = [];
     for (let i = 0; i < count; i++) {
       if (this.levelIndex >= 1) {
         const lane = i % 2; // 0 = inner lane, 1 = outer lane
-        const pool = lane === 0 ? LEVEL2_INNER_ORES : LEVEL2_OUTER_ORES;
+        const pool = this._getLanePool(lane);
         const ore = pool[Math.floor(i / 2) % pool.length];
         cores.push({
           type: ore,
@@ -74,7 +92,7 @@ export class OrreryCentrifuge {
           radiusFactor: lane === 0 ? 0.13 : 0.19,
         });
       } else {
-        const ore = ORE_TYPES[i % ORE_TYPES.length];
+        const ore = LEVEL1_ORES[i % LEVEL1_ORES.length];
         cores.push({
           type: ore,
           lane: 1,
@@ -255,16 +273,16 @@ export class OrreryCentrifuge {
       if (d.isOre && d.dist >= targetRadius - 6) {
         let targetType = null;
         if (this.levelIndex >= 1) {
-          const pool = d.lane === 0 ? LEVEL2_INNER_ORES : LEVEL2_OUTER_ORES;
-          const sectors = d.lane === 0 ? 3 : 4;
+          const pool = this._getLanePool(d.lane);
+          const sectors = pool.length;
           const refAngle = d.lane === 0 ? innerShieldAngle : shieldAngle;
           let rel = (d.theta - refAngle) % TWO_PI;
           if (rel < 0) rel += TWO_PI;
           const idx = Math.floor((rel / TWO_PI) * sectors) % sectors;
-          targetType = pool[idx % pool.length];
+          targetType = pool[idx];
         } else {
           const collectorIndex = this._getCollectorAtAngle(d.theta, shieldAngle);
-          targetType = ORE_TYPES[collectorIndex];
+          targetType = LEVEL1_ORES[collectorIndex];
         }
         if (targetType && targetType.id === d.oreType.id) {
           state.addScore(100);
@@ -344,7 +362,7 @@ export class OrreryCentrifuge {
   _getCollectorAtAngle(target, shieldCenter) {
     let rel = (target - shieldCenter) % TWO_PI;
     if (rel < 0) rel += TWO_PI;
-    return Math.floor((rel / TWO_PI) * 3) % 3;
+    return Math.floor((rel / TWO_PI) * LEVEL1_ORES.length) % LEVEL1_ORES.length;
   }
 
   _isAngleCovered(target, shieldCenter, halfWidth) {
@@ -468,8 +486,10 @@ export class OrreryCentrifuge {
         }
       };
 
-      drawDualLane(innerLaneRadius, innerShieldAngle, LEVEL2_INNER_ORES, 3, -14);
-      drawDualLane(shieldRadius, shieldAngle, LEVEL2_OUTER_ORES, 4, 16);
+      const innerPool = this._getLanePool(0);
+      const outerPool = this._getLanePool(1);
+      drawDualLane(innerLaneRadius, innerShieldAngle, innerPool, innerPool.length, -14);
+      drawDualLane(shieldRadius, shieldAngle, outerPool, outerPool.length, 16);
 
       // Level 4+: Moving eclipse obstacles (2 in Lv4, 3 in Lv5)
       if (this.levelIndex >= 3) {
@@ -500,10 +520,10 @@ export class OrreryCentrifuge {
       drawReticle(innerLaneRadius, innerShieldAngle, '#4de2d1');
       drawReticle(shieldRadius, shieldAngle, '#f7d98b');
     } else {
-      const sectorSpan = TWO_PI / 3;
+      const sectorSpan = TWO_PI / LEVEL1_ORES.length;
       ctx.lineWidth = 8;
       ctx.lineCap = 'round';
-      ORE_TYPES.forEach((ore, idx) => {
+      LEVEL1_ORES.forEach((ore, idx) => {
         const start = shieldAngle + idx * sectorSpan + 0.12;
         const end = shieldAngle + (idx + 1) * sectorSpan - 0.12;
         ctx.strokeStyle = ore.color;
