@@ -58,6 +58,7 @@ export class OrreryCentrifuge {
     this.tideCurrent = 1; // smoothly interpolated current
     this.tideTimer = 18;
     this.armDirection = 1;
+    this.armCurrent = 1;
     this.armReversalTimer = 12;
     const oreCounts = [10, 12, 16, 18, 20];
     this.mixedCores = this._createMixedCores(oreCounts[levelIndex] || 10);
@@ -127,6 +128,7 @@ export class OrreryCentrifuge {
         this.armDirection *= -1;
         this.armReversalTimer = 12;
       }
+      this.armCurrent += (this.armDirection - this.armCurrent) * Math.min(1, 2.5 * dt);
     }
 
     this.rpm = (this.omega * 60) / TWO_PI;
@@ -148,7 +150,7 @@ export class OrreryCentrifuge {
       this.innerPhaseOffset += innerDir * 3.4 * dt;
     }
     this.angle = (this.angle + this.omega * dt) % TWO_PI;
-    this.epicycleAngle = (this.epicycleAngle + this.omega * 1.65 * (this.levelIndex >= 3 ? this.armDirection : 1) * dt) % TWO_PI;
+    this.epicycleAngle = (this.epicycleAngle + this.omega * 1.65 * (this.levelIndex >= 3 ? this.armCurrent : 1) * dt) % TWO_PI;
     this.ringAngles[0] = (this.ringAngles[0] + this.omega * 0.65 * dt) % TWO_PI;
     this.ringAngles[1] = (this.ringAngles[1] - this.omega * 0.45 * dt) % TWO_PI;
     this.ringAngles[2] = (this.ringAngles[2] + this.omega * 0.25 * dt) % TWO_PI;
