@@ -60,7 +60,7 @@ export class OrreryCentrifuge {
     this.armDirection = 1;
     this.armCurrent = 1;
     this.armReversalTimer = 12;
-    const oreCounts = [10, 12, 16, 18, 20];
+    const oreCounts = [15, 17, 21, 23, 25];
     this.mixedCores = this._createMixedCores(oreCounts[levelIndex] || 10);
     this.oresCollected = 0;
     this.oresRemaining = this.mixedCores.length;
