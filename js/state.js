@@ -7,7 +7,7 @@ export const GameStates = Object.freeze({
 
 const STORAGE_KEY = 'g1519_orrery_highscore';
 const UNLOCK_KEY = 'g1519_orrery_unlocked';
-export const LEVEL_DURATION_SEC = 300;
+export const LEVEL_DURATION_SEC = 360;
 
 export class GameStateManager {
   constructor() {
